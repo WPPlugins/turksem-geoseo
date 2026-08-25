@@ -1,0 +1,145 @@
+/* GEOSEO admin — turksem.com tasarım dilinin WP admin portu.
+ *
+ * Token'lar sitenin globals.css'inden aynen alındı (indigo #282d79 ikincil
+ * kimlik; gölge merdiveni: kenarı gölge değil çizgi çizer, ışıma yok).
+ * Font: WP admin'in sistem yığını kullanılır (eklenti DIŞ İSTEK YAPMAZ;
+ * Google Fonts yüklemek wp.org'da ayrıca rıza gerektirirdi). Başlık
+ * ağırlık/spacing değerleri Poppins düzeninden korunur.
+ */
+
+.geoseo {
+  --gs-accent: #ef0303;
+  --gs-tool: #282d79;
+  --gs-ink: #1b2025;
+  --gs-ink2: #23282d;
+  --gs-heading: #0c0e12;
+  --gs-muted: #6b7280;
+  --gs-line: #e6e8eb;
+  --gs-surface: #f5f6f7;
+  --gs-chart: #4a52c4;
+  --gs-shadow-card: 0 1px 1px -1px rgb(12 14 18/.06), 0 2px 5px -3px rgb(12 14 18/.08);
+  --gs-shadow-raise: 0 1px 1px -1px rgb(12 14 18/.06), 0 4px 8px -4px rgb(12 14 18/.08), 0 10px 18px -10px rgb(12 14 18/.10);
+  max-width: 1100px;
+  color: var(--gs-ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.geoseo h1, .geoseo h2, .geoseo h3 {
+  color: var(--gs-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.geoseo h1 { font-size: 24px; margin: 8px 0 4px; }
+.geoseo .gs-sub { color: var(--gs-muted); margin: 0 0 20px; }
+
+/* Kart — kit.tsx Card portu: kenar çizgi çizer, gölge derinlik verir. */
+.gs-card {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--gs-line);
+  border-radius: 12px;
+  box-shadow: var(--gs-shadow-card);
+  margin-bottom: 16px;
+}
+.gs-card-head {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 8px;
+  border-bottom: 1px solid var(--gs-line);
+  padding: 12px 20px;
+}
+.gs-card-head h2 { font-size: 15px; margin: 0; }
+.gs-card-head .gs-sub { margin: 0; font-size: 12px; }
+.gs-card-body { padding: 16px 20px; }
+
+/* Rozetler — kit.tsx Badge tonları. */
+.gs-badge {
+  display: inline-block; border-radius: 999px;
+  padding: 2px 8px; font-size: 11px; font-weight: 700;
+}
+.gs-badge.ok      { background: #f0fdf4; color: #15803d; }
+.gs-badge.warn    { background: #fffbeb; color: #b45309; }
+.gs-badge.fail    { background: #fef2f2; color: #b91c1c; }
+.gs-badge.info    { background: #f1f5f9; color: #475569; }
+.gs-badge.indigo  { background: rgb(40 45 121 / .08); color: var(--gs-tool); }
+
+/* KPI karosu — kit.tsx Stat portu. */
+.gs-stat { border: 1px solid var(--gs-line); border-radius: 12px; background: #fff; padding: 14px 16px; min-width: 0; }
+.gs-stat .gs-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gs-muted); }
+.gs-stat .gs-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gs-heading); margin-top: 4px; }
+.gs-grid { display: grid; gap: 14px; }
+@media (min-width: 783px) {
+  .gs-grid.iki { grid-template-columns: 1fr 1fr; }
+  .gs-grid.dort { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Karne yarım dairesi (ScoreDial) JS ile inline SVG çizilir. */
+.gs-dial { display: flex; align-items: center; gap: 20px; }
+.gs-dial svg { width: 140px; height: 88px; }
+.gs-dial .gs-grade { font-size: 15px; font-weight: 700; color: var(--gs-tool); }
+
+/* Bar grafiği (bot etkinliği) — dış kütüphane yok, saf div. */
+.gs-bars { display: flex; align-items: flex-end; gap: 3px; height: 72px; }
+.gs-bars span { flex: 1; min-width: 0; background: rgb(74 82 196 / .7); border-radius: 3px 3px 0 0; }
+.gs-bars span.bos { background: var(--gs-line); }
+
+/* Bulgu satırı */
+.gs-finding { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgb(230 232 235 / .6); }
+.gs-finding:last-child { border-bottom: 0; }
+.gs-finding .gs-why { color: var(--gs-muted); font-size: 12.5px; margin-top: 2px; }
+
+/* Bot matrisi */
+.gs-matrix-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid rgb(230 232 235 / .6);
+}
+.gs-matrix-row:last-child { border-bottom: 0; }
+.gs-note { border-left: 3px solid var(--gs-tool); background: rgb(40 45 121 / .04); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 13px; margin: 12px 0; }
+.gs-note.uyari { border-color: #b45309; background: #fffbeb; }
+.gs-note.durust { border-color: var(--gs-muted); background: var(--gs-surface); }
+
+/* Düğmeler — panel primaryBtn/ghostBtn dili. */
+.gs-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 8px; padding: 8px 18px; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: 1px solid transparent; text-decoration: none;
+}
+.gs-btn.birincil { background: #0c0e12; color: #fff; }
+.gs-btn.birincil:hover { background: #23282d; }
+.gs-btn.golge { background: #fff; color: var(--gs-ink2); border-color: var(--gs-line); }
+.gs-btn.golge:hover { border-color: var(--gs-tool); color: var(--gs-tool); }
+.gs-btn[disabled] { opacity: .6; cursor: wait; }
+
+/* Sihirbaz — setup-wizard adım rayı + canlı satır deseni. */
+.gs-wizard { max-width: 760px; margin: 24px auto; }
+.gs-ray { display: flex; gap: 6px; margin: 16px 0 24px; }
+.gs-ray span { height: 6px; flex: 1; border-radius: 999px; background: rgb(230 232 235 / .7); }
+.gs-ray span.aktif { background: var(--gs-heading); }
+.gs-ray span.bitti { background: #22c55e; }
+.gs-step { display: none; }
+.gs-step.acik { display: block; }
+.gs-live { font-size: 13px; padding: 6px 0; display: flex; gap: 8px; align-items: center; }
+.gs-live .cip { width: 18px; height: 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.gs-live .cip.ok { background: #f0fdf4; color: #15803d; }
+.gs-live .cip.kos { border: 2px solid rgb(40 45 121 / .25); border-top-color: var(--gs-tool); animation: gs-spin 1s linear infinite; }
+@keyframes gs-spin { to { transform: rotate(360deg); } }
+
+.gs-textarea { width: 100%; min-height: 320px; font-family: Consolas, Monaco, monospace; font-size: 13px; border: 1px solid var(--gs-line); border-radius: 8px; padding: 12px; }
+.gs-events { font-size: 13px; }
+.gs-events li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgb(230 232 235 / .6); margin: 0; }
+.gs-events li:last-child { border-bottom: 0; }
+.gs-events .zaman { color: var(--gs-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Boş durum çizimleri: elle çizilmiş satır içi SVG (admin/illustrations.php,
+   site çizgi dili). Boş ekran "bozuk" değil "henüz başlamadı" hissi versin
+   diye varlar; veri gelince yerlerini gerçek grafiklere bırakırlar.
+   Animasyon çizimin İÇİNDE yaşar (İmza Tarzı): akan kesik çizgi + nabız. */
+.gs-illus { display: block; width: 200px; max-width: 60%; height: auto; aspect-ratio: 1; margin: 4px auto 14px; }
+.gs-illus.genis { width: 240px; }
+.gs-illus .akan { stroke-dasharray: 2 6; animation: gs-akis 1.4s linear infinite; }
+.gs-illus .nabiz { animation: gs-nabiz 1.8s ease-in-out infinite; }
+@keyframes gs-akis { to { stroke-dashoffset: -8; } }
+@keyframes gs-nabiz { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .gs-illus .akan, .gs-illus .nabiz { animation: none; }
+}

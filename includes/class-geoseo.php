@@ -1,0 +1,48 @@
+<?php
+// GEOSEO çekirdek — TÜM hook kayıtları tek yerde. Eklentinin ne zaman ne
+// yaptığını öğrenmek isteyen bu dosyayı okur; sınıflar kendi kancalarını
+// dağınık kaydetmez (okunabilirlik ilkesi).
+defined( 'ABSPATH' ) || exit;
+
+class GEOSEO_Plugin {
+
+	public static function boot() {
+		// Rewrite + sanal dosya servisleri.
+		add_action( 'init', array( __CLASS__, 'init' ) );
+		add_filter( 'query_vars', array( 'GEOSEO_Llms_Writer', 'query_vars' ) );
+		add_filter( 'query_vars', array( 'GEOSEO_IndexNow', 'query_vars' ) );
+		add_action( 'parse_request', array( 'GEOSEO_Llms_Writer', 'parse_request' ) );
+		add_action( 'parse_request', array( 'GEOSEO_IndexNow', 'parse_request' ) );
+		add_action( 'template_redirect', array( 'GEOSEO_Llms_Writer', 'maybe_serve' ), 1 );
+		add_action( 'template_redirect', array( 'GEOSEO_IndexNow', 'maybe_serve' ), 1 );
+
+		// ÖLÇ: bot + AI referral kaydı (sorgu çözülmüş, yalnız gerçek ön yüz).
+		add_action( 'template_redirect', array( 'GEOSEO_Bot_Logger', 'maybe_log' ), 2 );
+
+		// DÜZELT: robots yönetilen bloğu + IndexNow + tamamlayıcı şema.
+		add_filter( 'robots_txt', array( 'GEOSEO_Robots_Manager', 'filter_robots' ), 99 );
+		add_action( 'transition_post_status', array( 'GEOSEO_IndexNow', 'on_transition' ), 10, 3 );
+		add_action( 'wp_head', array( 'GEOSEO_Schema_Emitter', 'maybe_emit' ), 5 );
+
+		// Cron işleri.
+		add_action( GEOSEO_Cron::PRUNE, array( 'GEOSEO_Cron', 'run_prune' ) );
+		add_action( GEOSEO_Cron::AUDIT, array( 'GEOSEO_Cron', 'run_weekly_audit' ) );
+
+		if ( is_admin() ) {
+			// Şema hizalaması yalnız yönetim tarafında: eklenti güncellemesinden
+			// sonra ilk admin isteğinde koşar, ön yüze maliyet bindirmez.
+			add_action( 'admin_init', array( 'GEOSEO_Activator', 'maybe_upgrade' ) );
+			GEOSEO_Admin::boot();
+		}
+	}
+
+	public static function init() {
+		GEOSEO_Llms_Writer::rewrite();
+		GEOSEO_IndexNow::rewrite();
+		// Activation'da kurallar henüz kayıtlı değildi; ilk init'te tek sefer flush.
+		if ( get_option( 'geoseo_flush_needed' ) ) {
+			flush_rewrite_rules();
+			delete_option( 'geoseo_flush_needed' );
+		}
+	}
+}

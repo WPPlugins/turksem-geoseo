@@ -1,0 +1,57 @@
+<?php
+// ÜRETİLMİŞ DOSYA — ELLE DÜZENLEME.
+// Kaynak: src/lib/structured/rich-results.ts
+// Üretici: wp-plugin/generate.mts (npm run wp:gen)
+defined( 'ABSPATH' ) || exit;
+
+return array(
+  'supported' => array(
+    'aggregateoffer',
+    'aggregaterating',
+    'article',
+    'blogposting',
+    'breadcrumb',
+    'breadcrumblist',
+    'car',
+    'carousel',
+    'course',
+    'dataset',
+    'discussionforumposting',
+    'employeraggregaterating',
+    'event',
+    'imageobject',
+    'itemlist',
+    'jobposting',
+    'localbusiness',
+    'mathsolver',
+    'mobileapplication',
+    'movie',
+    'newsarticle',
+    'offer',
+    'organization',
+    'product',
+    'productgroup',
+    'profilepage',
+    'qapage',
+    'question',
+    'recipe',
+    'review',
+    'softwareapplication',
+    'solvemathaction',
+    'speakable',
+    'subscriptionandpaywalledcontent',
+    'vehicle',
+    'videoobject',
+    'webapplication',
+  ),
+  'deprecated' => array(
+    'book',
+    'claimreview',
+    'estimatedsalary',
+    'faqpage',
+    'howto',
+    'learningvideo',
+    'practiceproblem',
+    'specialannouncement',
+  ),
+);
