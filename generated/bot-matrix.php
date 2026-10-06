@@ -106,11 +106,20 @@ return array(
   ),
   array(
     'bot' => 'claudebot',
-    'category' => 'ai-arama',
+    'category' => 'ai-egitim',
     'label' => array(
-      'tr' => 'ClaudeBot (Anthropic)',
-      'en' => 'ClaudeBot (Anthropic)',
-      'de' => 'ClaudeBot (Anthropic)',
+      'tr' => 'ClaudeBot (Anthropic eğitim)',
+      'en' => 'ClaudeBot (Anthropic training)',
+      'de' => 'ClaudeBot (Training, Anthropic)',
+    ),
+  ),
+  array(
+    'bot' => 'amazonbot',
+    'category' => 'ai-egitim',
+    'label' => array(
+      'tr' => 'Amazonbot',
+      'en' => 'Amazonbot',
+      'de' => 'Amazonbot',
     ),
   ),
   array(
@@ -120,6 +129,15 @@ return array(
       'tr' => 'OAI-SearchBot (ChatGPT arama)',
       'en' => 'OAI-SearchBot (ChatGPT search)',
       'de' => 'OAI-SearchBot (Suche in ChatGPT)',
+    ),
+  ),
+  array(
+    'bot' => 'claude-searchbot',
+    'category' => 'ai-arama',
+    'label' => array(
+      'tr' => 'Claude-SearchBot (Claude arama)',
+      'en' => 'Claude-SearchBot (Claude search)',
+      'de' => 'Claude-SearchBot (Suche in Claude)',
     ),
   ),
   array(
@@ -138,15 +156,6 @@ return array(
       'tr' => 'PerplexityBot',
       'en' => 'PerplexityBot',
       'de' => 'PerplexityBot',
-    ),
-  ),
-  array(
-    'bot' => 'amazonbot',
-    'category' => 'ai-arama',
-    'label' => array(
-      'tr' => 'Amazonbot',
-      'en' => 'Amazonbot',
-      'de' => 'Amazonbot',
     ),
   ),
 );

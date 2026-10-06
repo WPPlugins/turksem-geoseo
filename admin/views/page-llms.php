@@ -9,6 +9,7 @@ defined( 'ABSPATH' ) || exit;
 /** @var string $govde @var bool $yayinda @var string $not @var bool $fiziksel */
 ?>
 <div class="wrap geoseo">
+	<?php geoseo_ui_header( 'geoseo-llms' ); ?>
 	<h1><?php echo esc_html( geoseo_t( 'llms.title' ) ); ?></h1>
 	<p class="gs-sub"><?php echo esc_html( geoseo_t( 'llms.sub' ) ); ?></p>
 

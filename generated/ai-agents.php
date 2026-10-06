@@ -39,7 +39,7 @@ return array(
     'token' => 'oai-adsbot',
     'name' => 'OAI-AdsBot',
     'vendor' => 'OpenAI',
-    'kind' => 'ai-arama',
+    'kind' => 'ai-kullanici',
     'docs' => 'https://developers.openai.com/api/docs/bots',
     'ips' => 'https://openai.com/adsbot.json',
     'robots' => 'uyar',

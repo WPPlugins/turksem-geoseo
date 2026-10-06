@@ -27,6 +27,8 @@ class GEOSEO_Plugin {
 		// Cron işleri.
 		add_action( GEOSEO_Cron::PRUNE, array( 'GEOSEO_Cron', 'run_prune' ) );
 		add_action( GEOSEO_Cron::AUDIT, array( 'GEOSEO_Cron', 'run_weekly_audit' ) );
+		add_action( GEOSEO_Cron::WATCH, array( 'GEOSEO_Cron', 'run_watch' ) );
+		add_action( GEOSEO_Cron::DIGEST, array( 'GEOSEO_Cron', 'run_digest' ) );
 
 		if ( is_admin() ) {
 			// Şema hizalaması yalnız yönetim tarafında: eklenti güncellemesinden

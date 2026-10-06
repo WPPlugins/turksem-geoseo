@@ -24,6 +24,7 @@ $neden = function ( $anahtar ) use ( $meta, $dil ) {
 $durum_sinif = array( 'bad' => 'fail', 'warn' => 'warn', 'notice' => 'info', 'good' => 'ok' );
 ?>
 <div class="wrap geoseo">
+	<?php geoseo_ui_header( 'geoseo-audit' ); ?>
 	<h1><?php echo esc_html( geoseo_t( 'audit.title' ) ); ?></h1>
 	<p class="gs-sub"><?php echo esc_html( geoseo_t( 'audit.sub' ) ); ?></p>
 
@@ -31,7 +32,7 @@ $durum_sinif = array( 'bad' => 'fail', 'warn' => 'warn', 'notice' => 'info', 'go
 		<div class="gs-card-head">
 			<h2><?php echo esc_html( geoseo_t( 'audit.lastRun' ) ); ?>:
 				<?php echo esc_html( empty( $snapshot ) ? geoseo_t( 'audit.never' ) : geoseo_tarih( $snapshot['time'] ) ); ?></h2>
-			<button type="button" class="gs-btn birincil" data-gs-audit data-gs-reload="1"><?php echo esc_html( geoseo_t( 'dash.rerun' ) ); ?></button>
+			<button type="button" class="gs-btn birincil" data-gs-audit data-gs-reload="1"><?php echo esc_html( geoseo_t( empty( $snapshot ) ? 'audit.run' : 'dash.rerun' ) ); ?></button>
 		</div>
 		<div class="gs-card-body">
 		<?php if ( empty( $snapshot ) ) : ?>
@@ -40,15 +41,10 @@ $durum_sinif = array( 'bad' => 'fail', 'warn' => 'warn', 'notice' => 'info', 'go
 		<p data-gs-audit-status class="gs-sub"></p>
 
 		<?php if ( ! empty( $snapshot['categories'] ) ) : ?>
-			<div class="gs-grid dort">
-				<?php foreach ( $snapshot['categories'] as $kat => $skor ) : ?>
-					<div class="gs-stat">
-						<span class="gs-label"><?php
-							echo esc_html( isset( $meta['category_label'][ $dil ][ $kat ] ) ? $meta['category_label'][ $dil ][ $kat ] : $kat );
-						?></span>
-						<span class="gs-value"><?php echo esc_html( (string) $skor ); ?></span>
-					</div>
-				<?php endforeach; ?>
+			<?php /* 1.0'da genel puan bu sayfada HİÇ yoktu; yalnız 8 kategori karosu vardı. */ ?>
+			<div class="gs-grid bir-iki">
+				<div class="gs-score"><?php geoseo_ui_ring( $snapshot['overall'], $snapshot['grade'] ); ?></div>
+				<div><?php geoseo_ui_category_bars( $snapshot['categories'] ); ?></div>
 			</div>
 		<?php endif; ?>
 		</div>
@@ -123,6 +119,12 @@ $durum_sinif = array( 'bad' => 'fail', 'warn' => 'warn', 'notice' => 'info', 'go
 		<div class="gs-card-body">
 			<?php if ( 'unreachable' === $karne['status'] ) : ?>
 				<p class="gs-sub"><?php echo esc_html( geoseo_t( 'common.notChecked' ) ); ?></p>
+			<?php elseif ( 'llms' === $tur && empty( $karne['exists'] ) ) : ?>
+				<?php /* Yayında olmayan dosya için kontrol etiketi ("/llms.txt present") okuru "var" sanmaya itiyordu. */ ?>
+				<div class="gs-matrix-row">
+					<span>/llms.txt</span>
+					<span class="gs-badge info"><?php echo esc_html( geoseo_t( 'llms.notPublished' ) ); ?></span>
+				</div>
 			<?php else : ?>
 				<?php foreach ( $karne['checks'] as $anahtar => $sonuc ) : ?>
 					<div class="gs-matrix-row">

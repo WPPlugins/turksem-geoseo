@@ -45,6 +45,59 @@ class GEOSEO_Bot_Logger {
 		'claude.ai',
 	);
 
+	/**
+	 * KENDİ TEST İSTEKLERİMİZ KAYDA GİRMEZ (1.1, kritik düzeltme).
+	 *
+	 * Erişim teşhisi ve JS'siz kapsama ölçümü sitenin kendi sayfalarını AI
+	 * ajanı kimliğiyle ister. 1.0'da bu istekler gerçek bot ziyareti gibi
+	 * kaydediliyordu: her kontrol 9 sahte satır yazıyor, "ilk bot ziyareti"
+	 * kilometre taşı hiç bot gelmemiş sitede doluyordu (2026-10-06 taze kurulum
+	 * yürüyüşünde yakalandı). Nişin en sık şikâyeti "veri sahte"dir; bu kural
+	 * o şikâyetin bizde doğmasını engeller.
+	 *
+	 * Test istekleri iki işaret taşır: kullanıcı ajanında PROBE_IZ ve
+	 * PROBE_BASLIK başlığı. Biri kaybolsa (bir proxy başlığı düşürse) öbürü yeter.
+	 */
+	const PROBE_IZ     = 'turksem.com/geoseo';
+	const PROBE_BASLIK = 'X-GEOSEO-Probe';
+
+	/** Test isteğinin kullanıcı ajanı (tek kaynak; temizlik de bundan hesaplar). */
+	public static function probe_ua( $ajan_adi ) {
+		return 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; '
+			. $ajan_adi . '/1.0; +https://www.' . self::PROBE_IZ;
+	}
+
+	/** wp_remote_get argümanlarına eklenecek test başlığı. */
+	public static function probe_headers() {
+		return array( self::PROBE_BASLIK => '1' );
+	}
+
+	/**
+	 * 1.0'ın yazdığı sahte satırları siler (güncellemede bir kez). Satırlar
+	 * ua_hash ile tanınır: test kimliğinin crc32'si. Gerçek bir bot bu kimliği
+	 * taşımadığı için gerçek veri silinmez.
+	 *
+	 * @return int Silinen satır.
+	 */
+	public static function purge_self_probes() {
+		global $wpdb;
+		$tablo = self::table();
+		$izler = array();
+		foreach ( GEOSEO_Bot_Matrix::crawlers() as $a ) {
+			if ( ! empty( $a['name'] ) ) {
+				$izler[] = substr( sprintf( '%08x', crc32( strtolower( self::probe_ua( $a['name'] ) ) ) ), 0, 8 );
+			}
+		}
+		if ( ! $izler ) {
+			return 0;
+		}
+		$yer = implode( ',', array_fill( 0, count( $izler ), '%s' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- kendi tablomuz; yer tutucular izler sayısı kadar üretiliyor.
+		$silinen = $wpdb->query( $wpdb->prepare( "DELETE FROM {$tablo} WHERE ua_hash IN ({$yer})", $izler ) );
+		delete_option( 'geoseo_milestones' ); // sahte satırdan doğmuş "ilk ziyaret" de gider
+		return (int) $silinen;
+	}
+
 	public static function table() {
 		global $wpdb;
 		return $wpdb->prefix . 'geoseo_bot_hits';
@@ -67,6 +120,10 @@ class GEOSEO_Bot_Logger {
 		$ua = isset( $_SERVER['HTTP_USER_AGENT'] )
 			? strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) )
 			: '';
+		// Kendi test isteğimiz: gerçek ziyaret değil, kayda girmez (bkz. PROBE_IZ).
+		if ( isset( $_SERVER['HTTP_X_GEOSEO_PROBE'] ) || false !== strpos( $ua, self::PROBE_IZ ) ) {
+			return;
+		}
 
 		$bot = '';
 		$kategori = '';
@@ -77,6 +134,25 @@ class GEOSEO_Bot_Logger {
 					$kategori = $a['kind'];
 					break;
 				}
+			}
+		}
+
+		/* 1.1: belgeli yapay zeka ajanı değilse önce kullanıcının izleme listesi,
+		   sonra açık listedeki tarayıcılar. İkisi de günlük özete yazılır
+		   (GEOSEO_Crawlers::kaydet) ve burada biter: tarayıcı, yapay zeka
+		   cevabından gelen bir insan ziyaretçi olamaz. Ham UA (harf korunmuş)
+		   kullanılır; açık listedeki desenler harfe duyarlıdır. */
+		if ( '' === $bot && $ayar['bot_log'] && '' !== $ua ) {
+			$ua_ham = sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) );
+			$izlenen = GEOSEO_Crawlers::izlemede( $ua_ham );
+			if ( null !== $izlenen ) {
+				GEOSEO_Crawlers::kaydet( $izlenen, 'ozel', is_404() );
+				return;
+			}
+			$kayit = GEOSEO_Crawlers::tani( $ua_ham );
+			if ( null !== $kayit ) {
+				GEOSEO_Crawlers::kaydet( $kayit['ad'], $kayit['kat'], is_404() );
+				return;
 			}
 		}
 
@@ -327,6 +403,115 @@ class GEOSEO_Bot_Logger {
 		);
 	}
 
+	/**
+	 * KİLOMETRE TAŞLARI (1.1): her kategorinin İLK görüldüğü an. Panoda
+	 * "ilk yapay zeka botu", "bir kişi adına ilk getirme" ve "ilk ziyaretçi"
+	 * satırlarını besler; bekleyen kullanıcıya boş kart yerine ilerleme
+	 * gösterir. Budama eski satırları silse de ilk an option'da korunur:
+	 * kilometre taşı bir kez geçilir, geri alınmaz.
+	 *
+	 * @return array{bot:?int,fetch:?int,visitor:?int} Unix zamanı ya da null.
+	 */
+	public static function milestones() {
+		$kayitli = get_option( 'geoseo_milestones', array() );
+		$kayitli = is_array( $kayitli ) ? $kayitli : array();
+		if ( isset( $kayitli['bot'], $kayitli['fetch'], $kayitli['visitor'] ) ) {
+			if ( $kayitli['fetch'] < $kayitli['bot'] ) { // aşağıdaki tutarlılık kuralı, erken dönüş yolunda da
+				$kayitli['bot'] = $kayitli['fetch'];
+				update_option( 'geoseo_milestones', $kayitli, false );
+			}
+			return $kayitli;
+		}
+		global $wpdb;
+		$tablo = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- kendi tablomuz; sonuç option'a yazılıyor, eksik kalan taş için tek GROUP BY.
+		$satirlar = $wpdb->get_results( "SELECT category, MIN(hit_at) AS ilk FROM {$tablo} GROUP BY category", ARRAY_A );
+		$ilk      = array();
+		foreach ( (array) $satirlar as $s ) {
+			$ilk[ $s['category'] ] = strtotime( $s['ilk'] . ' UTC' );
+		}
+		$botlar = array_filter(
+			array(
+				isset( $ilk['ai-egitim'] ) ? $ilk['ai-egitim'] : null,
+				isset( $ilk['ai-arama'] ) ? $ilk['ai-arama'] : null,
+				isset( $ilk['ai-kullanici'] ) ? $ilk['ai-kullanici'] : null,
+			)
+		);
+		$yeni = array(
+			'bot'     => isset( $kayitli['bot'] ) ? $kayitli['bot'] : ( $botlar ? min( $botlar ) : null ),
+			'fetch'   => isset( $kayitli['fetch'] ) ? $kayitli['fetch'] : ( isset( $ilk['ai-kullanici'] ) ? $ilk['ai-kullanici'] : null ),
+			'visitor' => isset( $kayitli['visitor'] ) ? $kayitli['visitor'] : ( isset( $ilk['referral'] ) ? $ilk['referral'] : null ),
+		);
+		// Bir kişi adına getirme de bir yapay zeka botu ziyaretidir: "ilk bot"
+		// ondan sonra olamaz (kayıtlı taş eski veriden önce yazıldıysa düzeltilir).
+		if ( $yeni['bot'] && $yeni['fetch'] && $yeni['fetch'] < $yeni['bot'] ) {
+			$yeni['bot'] = $yeni['fetch'];
+		}
+		if ( array_filter( $yeni ) !== array_filter( $kayitli ) ) {
+			update_option( 'geoseo_milestones', array_filter( $yeni ), false );
+		}
+		return $yeni;
+	}
+
+	/**
+	 * Zaman penceresi özeti (haftalık mail): [şimdi-$bas gün, şimdi-$son gün).
+	 * Yalnız yapay zeka ajanları sayılır; arama botları (Googlebot, bingbot)
+	 * "yapay zeka botu ziyareti" değildir ve sayıya girmez.
+	 *
+	 * @return array{ai:int, referral:int, pages:int, top:array<int,array{bot:string,adet:int}>}
+	 */
+	public static function window_summary( $bas, $son ) {
+		global $wpdb;
+		$tablo = self::table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- kendi tablomuz, haftada bir.
+		$kat = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT category, COUNT(*) AS adet FROM {$tablo}
+				  WHERE hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
+				    AND hit_at <  DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
+				  GROUP BY category",
+				(int) $bas,
+				(int) $son
+			),
+			ARRAY_A
+		);
+		$ai  = 0;
+		$ref = 0;
+		foreach ( (array) $kat as $k ) {
+			if ( in_array( $k['category'], array( 'ai-egitim', 'ai-arama', 'ai-kullanici' ), true ) ) {
+				$ai += (int) $k['adet'];
+			} elseif ( 'referral' === $k['category'] ) {
+				$ref += (int) $k['adet'];
+			}
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- kendi tablomuz, haftada bir.
+		$top = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT bot, COUNT(*) AS adet FROM {$tablo}
+				  WHERE category IN ('ai-egitim','ai-arama','ai-kullanici')
+				    AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
+				    AND hit_at <  DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
+				  GROUP BY bot ORDER BY adet DESC LIMIT 3",
+				(int) $bas,
+				(int) $son
+			),
+			ARRAY_A
+		);
+		// Yapay zeka ajanlarının bu pencerede getirdiği FARKLI adres sayısı.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- kendi tablomuz.
+		$sayfa = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT url) FROM {$tablo}
+				  WHERE category IN ('ai-egitim','ai-arama','ai-kullanici')
+				    AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
+				    AND hit_at <  DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)",
+				(int) $bas,
+				(int) $son
+			)
+		);
+		return array( 'ai' => $ai, 'referral' => $ref, 'pages' => $sayfa, 'top' => (array) $top );
+	}
+
 	/** Hiçbir AI ajanının uğramadığı yayınlanmış içerikler. */
 	public static function never_crawled( $adet = 10 ) {
 		global $wpdb;
@@ -373,5 +558,7 @@ class GEOSEO_Bot_Logger {
 				$wpdb->prepare( "DELETE FROM {$tablo} ORDER BY id ASC LIMIT %d", $adet - 200000 )
 			);
 		}
+		// Tarayıcı günlük özeti de aynı saklama süresine uyar.
+		GEOSEO_Crawlers::prune( $gun );
 	}
 }

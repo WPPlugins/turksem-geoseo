@@ -38,7 +38,7 @@ return array(
       'yoksayilan' => 'Yok sayılan direktifler',
       'sitemapBildirim' => 'Sitemap bildirimi',
       'varlik' => 'CSS/JS engellenmemiş',
-      'aiErisim' => 'AI bot erişim dengesi',
+      'aiErisim' => 'AI tarayıcılarının erişimi',
       'kuralHijyen' => 'Kural hijyeni',
     ),
     'en' => array(
@@ -50,7 +50,7 @@ return array(
       'yoksayilan' => 'Directives Google ignores',
       'sitemapBildirim' => 'Sitemap declaration',
       'varlik' => 'CSS and JS not blocked',
-      'aiErisim' => 'AI bot access balance',
+      'aiErisim' => 'AI crawler access',
       'kuralHijyen' => 'Rule hygiene',
     ),
     'de' => array(
@@ -62,7 +62,7 @@ return array(
       'yoksayilan' => 'Direktiven, die Google ignoriert',
       'sitemapBildirim' => 'Sitemap-Eintrag',
       'varlik' => 'CSS und JS nicht gesperrt',
-      'aiErisim' => 'Zugang für KI-Bots',
+      'aiErisim' => 'Zugang für KI-Crawler',
       'kuralHijyen' => 'Übersichtliche Regeln',
     ),
   ),

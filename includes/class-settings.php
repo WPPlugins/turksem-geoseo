@@ -23,6 +23,10 @@ class GEOSEO_Settings {
 			'bridge'         => 0,      // koruma kalkanı köprüsü (opt-in)
 			'keep_data'      => 1,      // uninstall politikası: 1=verileri bırak
 			'wizard_done'    => 0,
+			/* 1.1b mailleri. Varsayılan KAPALI: güncelleme alan kurulum habersiz
+			   mail almaz; yeni kurulumda kurulum ekranı açık seçim olarak sunar. */
+			'alert_email'    => 0,      // erişim kaybı uyarısı (yalnız değişimde)
+			'digest'         => 0,      // haftalık özet
 			/* İçerik Zekası (BYOK): kullanıcı KENDİ yapay zeka anahtarını
 			   bağlar. Varsayılan boş = özellik kapalı, hiçbir şey gönderilmez. */
 			'ai_provider'    => '',     // '' | openai | anthropic | gemini | custom
@@ -62,6 +66,8 @@ class GEOSEO_Settings {
 				case 'bridge':
 				case 'keep_data':
 				case 'wizard_done':
+				case 'alert_email':
+				case 'digest':
 					$out[ $k ] = $v ? 1 : 0;
 					break;
 				case 'retention_days':

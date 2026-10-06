@@ -30,12 +30,19 @@ class GEOSEO_Annotations {
 		update_option( self::OPTION, $liste, false );
 	}
 
-	/** En yeni önce. */
+	/** En yeni önce. Ekleme sırasına değil ZAMANA göre dizilir: içe aktarılan
+	 *  ya da sonradan yazılan eski bir kayıt sıranın ortasına doğru yere düşer. */
 	public static function all( $adet = 20 ) {
 		$liste = get_option( self::OPTION, array() );
 		if ( ! is_array( $liste ) ) {
 			return array();
 		}
-		return array_slice( array_reverse( $liste ), 0, $adet );
+		usort(
+			$liste,
+			static function ( $a, $b ) {
+				return (int) $b['zaman'] - (int) $a['zaman'];
+			}
+		);
+		return array_slice( $liste, 0, $adet );
 	}
 }

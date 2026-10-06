@@ -13,13 +13,14 @@ defined( 'ABSPATH' ) || exit;
 
 /** @var array $snapshot @var array $ilk @var array $susan @var array $karsilastirma @var array $ugramamis */
 
-$erisim = isset( $snapshot['access'] ) ? $snapshot['access'] : array();
+$erisim = GEOSEO_Watch::latest_access( $snapshot ); // denetim ya da günlük bekçi, hangisi yeniyse
 $render = isset( $snapshot['render'] ) ? $snapshot['render'] : array();
 $israf  = isset( $snapshot['waste'] ) ? $snapshot['waste'] : array();
 
-$rozet = array( 'ok' => 'ok', 'engelli' => 'fail', 'kisitli' => 'warn', 'farkli' => 'warn' );
+$rozet = array( 'ok' => 'ok', 'engelli' => 'fail', 'kisitli' => 'warn', 'farkli' => 'warn', 'kenar' => 'warn' );
 ?>
 <div class="wrap geoseo">
+	<?php geoseo_ui_header( 'geoseo-visibility' ); ?>
 	<h1><?php echo esc_html( geoseo_t( 'geo.title' ) ); ?></h1>
 	<p class="gs-sub"><?php echo esc_html( geoseo_t( 'geo.sub' ) ); ?></p>
 
@@ -39,15 +40,21 @@ $rozet = array( 'ok' => 'ok', 'engelli' => 'fail', 'kisitli' => 'warn', 'farkli'
 		<div class="gs-card-body">
 			<p class="gs-sub"><?php echo esc_html( geoseo_t( 'geo.accessSub' ) ); ?></p>
 
-			<?php if ( ! isset( $erisim['status'] ) || 'ok' !== $erisim['status'] ) : ?>
+			<?php if ( isset( $erisim['status'] ) && 'baseline_failed' === $erisim['status'] ) : ?>
+				<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'access.notTested', array( 'code' => (int) $erisim['baseline'] ) ) ); ?></p>
+			<?php elseif ( isset( $erisim['status'] ) && 'unreachable' === $erisim['status'] ) : ?>
+				<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'access.notTestedNet' ) ); ?></p>
+			<?php elseif ( ! isset( $erisim['status'] ) || 'ok' !== $erisim['status'] ) : ?>
 				<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'common.notChecked' ) ); ?></p>
 			<?php else : ?>
 				<?php foreach ( $erisim['agents'] as $token => $a ) : ?>
 					<div class="gs-matrix-row">
 						<span><?php echo esc_html( $a['name'] ); ?>
-							<span class="gs-sub"><?php echo esc_html( 'HTTP ' . $a['status'] ); ?></span></span>
+							<?php if ( ! empty( $a['status'] ) ) : // 0 = cevap gelmedi; "HTTP 0" diye bir kod yoktur. ?>
+								<span class="gs-sub"><?php echo esc_html( 'HTTP ' . $a['status'] ); ?></span>
+							<?php endif; ?></span>
 						<span class="gs-badge <?php echo esc_attr( isset( $rozet[ $a['verdict'] ] ) ? $rozet[ $a['verdict'] ] : 'info' ); ?>">
-							<?php echo esc_html( geoseo_t( 'geo.verdict.' . $a['verdict'] ) ); ?>
+							<?php echo esc_html( geoseo_t( 'geo.verdict.' . $a['verdict'], array( 'edge' => isset( $a['edge'] ) ? (string) $a['edge'] : '' ) ) ); ?>
 						</span>
 					</div>
 				<?php endforeach; ?>
@@ -68,7 +75,21 @@ $rozet = array( 'ok' => 'ok', 'engelli' => 'fail', 'kisitli' => 'warn', 'farkli'
 				<?php endif; ?>
 			<?php endif; ?>
 
-			<p class="gs-note durust"><?php echo esc_html( geoseo_t( 'geo.accessLimit' ) ); ?></p>
+			<?php
+			// Panodaki erişim kartıyla AYNI not: CDN izi varsa adıyla, yoksa "iz görmedik".
+			// (1.0'daki "istek kenar katmanına hiç ulaşmaz" cümlesi her sitede doğru değildi.)
+			if ( isset( $erisim['status'] ) && 'ok' === $erisim['status'] ) :
+				?>
+				<p class="gs-note durust">
+					<?php
+					echo esc_html(
+						! empty( $erisim['edge'] )
+							? geoseo_t( 'access.edgeNoteCdn', array( 'edge' => (string) $erisim['edge'] ) )
+							: geoseo_t( 'access.edgeNote' )
+					);
+					?>
+				</p>
+			<?php endif; ?>
 		</div>
 	</div>
 
@@ -86,12 +107,12 @@ $rozet = array( 'ok' => 'ok', 'engelli' => 'fail', 'kisitli' => 'warn', 'farkli'
 				<?php if ( isset( $render['status'] ) && 'blocked' === $render['status'] ) : ?>
 					<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'geo.renderBlocked' ) ); ?></p>
 				<?php elseif ( ! empty( $render['sayfalar'] ) ) : ?>
-					<table class="widefat striped">
+					<table class="widefat striped gs-tablo-iki">
 						<tbody>
 						<?php foreach ( $render['sayfalar'] as $s ) : ?>
 							<tr>
 								<td><a href="<?php echo esc_url( (string) get_edit_post_link( $s['id'] ) ); ?>"><?php echo esc_html( $s['title'] ); ?></a></td>
-								<td style="width:80px;text-align:right">
+								<td class="sayi">
 									<span class="gs-badge <?php echo esc_attr( $s['pct'] >= 90 ? 'ok' : ( $s['pct'] >= 70 ? 'warn' : 'fail' ) ); ?>">
 										<?php echo esc_html( $s['pct'] . '%' ); ?></span>
 								</td>

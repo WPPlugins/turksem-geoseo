@@ -1,145 +1,672 @@
-/* GEOSEO admin — turksem.com tasarım dilinin WP admin portu.
+/* Turksem GEO SEO admin — TASARIM SİSTEMİ v3: turksem.com ÇİZGİSİ (1.1).
  *
- * Token'lar sitenin globals.css'inden aynen alındı (indigo #282d79 ikincil
- * kimlik; gölge merdiveni: kenarı gölge değil çizgi çizer, ışıma yok).
- * Font: WP admin'in sistem yığını kullanılır (eklenti DIŞ İSTEK YAPMAZ;
- * Google Fonts yüklemek wp.org'da ayrıca rıza gerektirirdi). Başlık
- * ağırlık/spacing değerleri Poppins düzeninden korunur.
+ * Sahip 2026-10-06: "yapay zeka tasarımı gibi duruyor; turksem.com tasarım
+ * kalitesinde, kendi sitemizin çizgisinde olsun, gören 'yapay zeka ile
+ * yapılmamış' desin." Bu dosya sitenin kendi dilini taşır, genel SaaS kalıbını
+ * değil. Kaynaklar: src/app/globals.css (token'lar), üye paneli kit.tsx (kart,
+ * rozet, ScoreDial), tool-form-kit.tsx (üst satır, sarı kalem vurgusu).
+ *
+ * İMZA (sitenin olduğu gibi):
+ * - Poppins başlık + Manrope gövde. Fontlar PAKETİN İÇİNDEN (admin/fonts,
+ *   SIL OFL); dış istek yok, build bekçisi url()'leri denetler.
+ * - Siyah / gri / beyaz. Ana düğme SİYAH, ikincil düğme açık gri dolgu.
+ *   İndigo (--gs-tool) yalnız üst satırda, linkte ve büyük rakamda; grafik
+ *   tek renk (--gs-chart). Kırmızı yalnız durum için.
+ * - Düz beyaz kart: ince çizgi, gölge YOK, hover'da gölge YOK (sahip
+ *   2026-08-23: "üzerine gelince gölge çok yapay zeka duruyor").
+ * - Sarı kalem vurgusu (.gs-vurgu) başlıkta tek öbekte.
+ *
+ * ELENENLER (bu dosyaya geri girmez): lila zeminli ikon karoları, sekmelerde
+ * ikon, tam daire puan halkası, kartın tepesinde renkli şerit, sol kenarı
+ * kalın renkli not kutuları, nabız atan noktalar, 14-18px yuvarlak köşe.
+ *
+ * 1.0 sınıf adları KORUNUR (gs-card, gs-badge, gs-btn, gs-note...).
  */
 
+@font-face { font-family: "Turksem Manrope"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/manrope-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Turksem Manrope"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/manrope-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Turksem Poppins"; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/poppins-500-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Turksem Poppins"; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/poppins-500-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Turksem Poppins"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/poppins-600-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Turksem Poppins"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/poppins-600-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Turksem Poppins"; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/poppins-700-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Turksem Poppins"; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/poppins-700-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Kanvas: üye panelinin açık gri zemini (yalnız eklentinin kendi ekranlarında;
+   gövde sınıfını GEOSEO_Admin::body_class ekler). */
+body.gs-ekran, body.gs-ekran #wpcontent { background: #f4f5f9; }
+
 .geoseo {
-  --gs-accent: #ef0303;
   --gs-tool: #282d79;
+  --gs-chart: #4a52c4;
   --gs-ink: #1b2025;
   --gs-ink2: #23282d;
   --gs-heading: #0c0e12;
   --gs-muted: #6b7280;
+  --gs-soft: #5b616b;
   --gs-line: #e6e8eb;
+  --gs-line-2: #eff1f3;
   --gs-surface: #f5f6f7;
-  --gs-chart: #4a52c4;
-  --gs-shadow-card: 0 1px 1px -1px rgb(12 14 18/.06), 0 2px 5px -3px rgb(12 14 18/.08);
-  --gs-shadow-raise: 0 1px 1px -1px rgb(12 14 18/.06), 0 4px 8px -4px rgb(12 14 18/.08), 0 10px 18px -10px rgb(12 14 18/.10);
-  max-width: 1100px;
+  --gs-gray-btn: #eceef1;
+  --gs-ok: #15803d;      --gs-ok-bg: #f0fdf4;
+  --gs-warn: #b45309;    --gs-warn-bg: #fffbeb;   --gs-warn-line: #fde68a;
+  --gs-fail: #b91c1c;    --gs-fail-bg: #fef2f2;   --gs-fail-line: #fecaca;
+  --gs-info: #475569;    --gs-info-bg: #f1f5f9;
+  --gs-amber: #f59e0b;
+  --gs-red: #ef4444;
+  --gs-yellow: #fde047;
+  --gs-shadow-overlay: 0 1px 2px -1px rgb(12 14 18 / .10), 0 12px 24px -12px rgb(12 14 18 / .16), 0 32px 56px -32px rgb(12 14 18 / .28);
+  --gs-font: "Turksem Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --gs-font-head: "Turksem Poppins", "Turksem Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   color: var(--gs-ink);
+  font-family: var(--gs-font);
   font-size: 14px;
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
+.geoseo *, .geoseo *::before, .geoseo *::after { box-sizing: border-box; }
+.geoseo button, .geoseo input, .geoseo select, .geoseo textarea { font-family: inherit; }
 
 .geoseo h1, .geoseo h2, .geoseo h3 {
+  font-family: var(--gs-font-head);
   color: var(--gs-heading);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1.25;
 }
-.geoseo h1 { font-size: 24px; margin: 8px 0 4px; }
+.geoseo h1 { font-size: 26px; margin: 8px 0 4px; letter-spacing: -0.025em; line-height: 1.2; }
+.geoseo h2 { font-size: 16px; }
 .geoseo .gs-sub { color: var(--gs-muted); margin: 0 0 20px; }
+.geoseo p { margin: 0 0 10px; }
+.geoseo .gs-footnote { color: var(--gs-muted); font-size: 12.5px; margin: 14px 0 0; }
+.geoseo .gs-link { color: var(--gs-tool); font-weight: 600; text-decoration: none; font-size: 13px; }
+.geoseo .gs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.geoseo a { color: var(--gs-tool); }
+.geoseo a:focus, .geoseo button:focus { box-shadow: none; outline: none; }
+.geoseo a:focus-visible, .geoseo button:focus-visible, .geoseo input:focus-visible, .geoseo select:focus-visible {
+  outline: 2px solid var(--gs-heading); outline-offset: 2px;
+}
 
-/* Kart — kit.tsx Card portu: kenar çizgi çizer, gölge derinlik verir. */
+/* Üst satır (turksem.com araç başlıklarının "TÜRK SEM · SEO ARACI" satırı). */
+.geoseo .gs-eyebrow {
+  margin: 0 0 12px; color: var(--gs-tool);
+  font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+}
+/* Sarı kalem: başlıkta TEK öbek (ToolHeroVurgu ile aynı ölçü). */
+.gs-vurgu {
+  background-image: linear-gradient(to top, transparent .02em, var(--gs-yellow, #fde047) .02em, var(--gs-yellow, #fde047) calc(.02em + .32em), transparent calc(.02em + .32em));
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* İçerik genişliği: üst bar HARİÇ her şey 1180px'te durur. */
+.geoseo > :where(:not(.gs-appbar, .wp-header-end)) { max-width: 1180px; }
+.geoseo .wp-header-end { margin: 0; border: 0; height: 0; visibility: hidden; }
+
+/* ── Uygulama başlığı: logo + ürün adı, altında yazı sekmeleri ─────────── */
+.gs-appbar {
+  background: #fff;
+  border-bottom: 1px solid var(--gs-line);
+  margin: -10px -20px 28px -22px;
+  padding: 0 20px 0 22px;
+  position: sticky; top: 32px; z-index: 50;
+}
+.gs-appbar-row, .gs-tabs { max-width: 1180px; }
+.gs-appbar-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 16px 0 6px;
+}
+@media (max-width: 782px) {
+  .gs-appbar { position: static; margin: -10px -12px 20px -12px; padding: 0 12px; }
+}
+.gs-appbar-sol { display: flex; align-items: center; gap: 12px; }
+.gs-brand { display: inline-flex; align-items: center; gap: 12px; color: var(--gs-heading); }
+.gs-logo { display: block; flex: none; line-height: 0; }
+.gs-logo svg { display: block; height: 19px; width: auto; }
+.gs-urun {
+  padding-left: 12px; border-left: 1px solid var(--gs-line);
+  font-family: var(--gs-font-head); font-weight: 600; font-size: 15px; letter-spacing: -0.01em; line-height: 20px;
+}
+.gs-surum { color: var(--gs-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.gs-appbar-meta { display: flex; align-items: center; gap: 12px; }
+.gs-meta-text { color: var(--gs-muted); font-size: 12.5px; }
+.gs-tabs {
+  display: flex; gap: 24px; overflow-x: auto; padding: 0;
+  scrollbar-width: none;
+}
+.gs-tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 1100px) {
+  .gs-tabs { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); mask-image: linear-gradient(to right, #000 88%, transparent); padding-right: 32px; }
+}
+.gs-tabs a {
+  position: relative; white-space: nowrap;
+  padding: 12px 0 13px; font-size: 13.5px; font-weight: 600;
+  color: var(--gs-muted); text-decoration: none;
+}
+.gs-tabs a:hover { color: var(--gs-heading); }
+.gs-tabs a.aktif { color: var(--gs-heading); }
+.gs-tabs a.aktif::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+  height: 2px; background: var(--gs-heading);
+}
+.gs-tabs a:focus-visible { outline-offset: -2px; }
+.gs-ikon { display: block; flex: none; }
+
+/* ── Sayfa başlığı ─────────────────────────────────────────────────────── */
+.gs-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.gs-page-head h1 { margin: 0 0 4px; }
+.gs-page-head .gs-sub { margin: 0; }
+
+/* ── Gösterge şeridi: TEK kart, kılcal çizgili hücreler (panel deseni) ── */
+.gs-kpis {
+  display: grid; gap: 1px; grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--gs-line); border: 1px solid var(--gs-line); border-radius: 12px;
+  overflow: hidden; margin-bottom: 16px;
+}
+.gs-kpis.uc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .gs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .gs-kpis.uc { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .gs-kpis { grid-template-columns: minmax(0, 1fr); } }
+.gs-kpi { display: flex; flex-direction: column; min-width: 0; background: #fff; padding: 16px 20px 15px; }
+.gs-kpi-ad { font-size: 12.5px; font-weight: 600; color: var(--gs-soft); }
+.gs-kpi-ad em { display: block; font-style: normal; font-weight: 500; font-size: 11.5px; color: var(--gs-muted); }
+.gs-kpi-deger {
+  font-family: var(--gs-font-head); font-size: 30px; font-weight: 600; line-height: 1.15;
+  color: var(--gs-heading); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; margin: 8px 0 4px;
+}
+.gs-kpi-deger small { font-family: var(--gs-font); font-size: 14px; font-weight: 600; color: var(--gs-muted); margin-left: 2px; letter-spacing: 0; }
+.gs-kpi-alt { font-size: 12px; color: var(--gs-muted); }
+.gs-delta { display: inline-block; border-radius: 6px; padding: 0 6px; font-weight: 700; font-size: 11px; line-height: 1.75; font-variant-numeric: tabular-nums; }
+.gs-delta.artis { background: var(--gs-ok-bg); color: var(--gs-ok); }
+.gs-delta.dusus { background: var(--gs-fail-bg); color: #dc2626; }
+.gs-delta.sabit { background: var(--gs-info-bg); color: var(--gs-info); }
+
+/* ── Kart ─────────────────────────────────────────────────────────────── */
 .gs-card {
   min-width: 0;
   background: #fff;
   border: 1px solid var(--gs-line);
   border-radius: 12px;
-  box-shadow: var(--gs-shadow-card);
   margin-bottom: 16px;
 }
 .gs-card-head {
-  display: flex; flex-wrap: wrap; align-items: center;
-  justify-content: space-between; gap: 8px;
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  justify-content: space-between; gap: 8px 16px;
   border-bottom: 1px solid var(--gs-line);
-  padding: 12px 20px;
+  padding: 14px 20px;
 }
 .gs-card-head h2 { font-size: 15px; margin: 0; }
-.gs-card-head .gs-sub { margin: 0; font-size: 12px; }
-.gs-card-body { padding: 16px 20px; }
+.gs-card-head .gs-sub { margin: 3px 0 0; font-size: 12.5px; max-width: 72ch; }
+.gs-card-body { padding: 18px 20px; }
 
-/* Rozetler — kit.tsx Badge tonları. */
+/* ── Rozet, çip (panel Badge tonları) ─────────────────────────────────── */
 .gs-badge {
-  display: inline-block; border-radius: 999px;
-  padding: 2px 8px; font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 5px; align-self: flex-start;
+  border-radius: 999px; padding: 2px 8px;
+  font-size: 11px; font-weight: 700; line-height: 1.6; white-space: nowrap;
 }
-.gs-badge.ok      { background: #f0fdf4; color: #15803d; }
-.gs-badge.warn    { background: #fffbeb; color: #b45309; }
-.gs-badge.fail    { background: #fef2f2; color: #b91c1c; }
-.gs-badge.info    { background: #f1f5f9; color: #475569; }
+.gs-badge.ok      { background: var(--gs-ok-bg); color: var(--gs-ok); }
+.gs-badge.warn    { background: var(--gs-warn-bg); color: var(--gs-warn); }
+.gs-badge.fail    { background: var(--gs-fail-bg); color: var(--gs-fail); }
+.gs-badge.info    { background: var(--gs-info-bg); color: var(--gs-info); }
 .gs-badge.indigo  { background: rgb(40 45 121 / .08); color: var(--gs-tool); }
+.gs-badge.buyuk   { font-size: 12px; padding: 3px 11px; }
+.gs-chip {
+  display: inline-flex; align-items: center; border: 1px solid var(--gs-line); border-radius: 999px;
+  padding: 0 9px; font-size: 11.5px; font-weight: 600; color: var(--gs-soft);
+  line-height: 1.75; white-space: nowrap; background: rgb(245 246 247 / .6);
+}
 
-/* KPI karosu — kit.tsx Stat portu. */
-.gs-stat { border: 1px solid var(--gs-line); border-radius: 12px; background: #fff; padding: 14px 16px; min-width: 0; }
-.gs-stat .gs-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gs-muted); }
-.gs-stat .gs-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gs-heading); margin-top: 4px; }
-.gs-grid { display: grid; gap: 14px; }
+/* ── Tek değer kutusu ─────────────────────────────────────────────────── */
+.gs-stat { border: 1px solid var(--gs-line); border-radius: 10px; background: #fff; padding: 14px 16px; min-width: 0; }
+.gs-stat .gs-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--gs-muted); }
+.gs-stat .gs-value { display: block; font-family: var(--gs-font-head); font-size: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--gs-heading); margin-top: 6px; }
+
+/* ── Izgara ─────────────────────────────────────────────────────────── */
+.gs-grid { display: grid; gap: 16px; }
+.gs-grid > .gs-card { margin-bottom: 0; }
+.gs-stack > * + * { margin-top: 16px; }
 @media (min-width: 783px) {
   .gs-grid.iki { grid-template-columns: 1fr 1fr; }
   .gs-grid.dort { grid-template-columns: repeat(4, 1fr); }
+  .gs-grid.bir-iki { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .gs-grid.iki-bir { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 }
+.gs-row { margin-bottom: 16px; }
 
-/* Karne yarım dairesi (ScoreDial) JS ile inline SVG çizilir. */
-.gs-dial { display: flex; align-items: center; gap: 20px; }
-.gs-dial svg { width: 140px; height: 88px; }
-.gs-dial .gs-grade { font-size: 15px; font-weight: 700; color: var(--gs-tool); }
+/* ── Puan kadranı (ScoreDial) + kategori çubukları ────────────────────── */
+.gs-score { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.gs-dial { position: relative; width: 180px; }
+.gs-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gs-dial path { fill: none; stroke-width: 11; stroke-linecap: round; }
+.gs-dial .iz { stroke: var(--gs-line); }
+.gs-dial .deger { stroke: var(--gs-chart); transition: stroke-dasharray .8s ease; }
+.gs-dial-ic { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; flex-direction: column; align-items: center; }
+.gs-dial-ic .sayi { font-family: var(--gs-font-head); font-size: 42px; font-weight: 600; line-height: 1; color: var(--gs-heading); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.gs-dial-ic .alt { font-size: 11.5px; color: var(--gs-muted); margin-top: 4px; }
+.gs-score .gs-badge { align-self: center; margin-top: 6px; }
+.gs-score .gs-meta-text { margin-top: -4px; }
 
-/* Bar grafiği (bot etkinliği) — dış kütüphane yok, saf div. */
-.gs-bars { display: flex; align-items: flex-end; gap: 3px; height: 72px; }
-.gs-bars span { flex: 1; min-width: 0; background: rgb(74 82 196 / .7); border-radius: 3px 3px 0 0; }
-.gs-bars span.bos { background: var(--gs-line); }
+.gs-catbars { list-style: none; margin: 18px 0 0; padding: 0; width: 100%; }
+.gs-catbars li { display: grid; grid-template-columns: minmax(0, 1fr) 96px 28px; align-items: center; gap: 12px; margin: 0; padding: 6px 0; font-size: 12.5px; text-align: left; border-top: 1px solid var(--gs-line-2); }
+.gs-catbars li:first-child { border-top: 0; }
+.gs-catbars .ad { color: var(--gs-ink2); overflow-wrap: anywhere; }
+.gs-catbars .cubuk, .gs-render-deger .cubuk { display: block; height: 6px; border-radius: 99px; background: var(--gs-surface); overflow: hidden; }
+.gs-catbars i, .gs-render-deger i { display: block; height: 100%; border-radius: 99px; background: var(--gs-chart); }
+.gs-catbars i.ton-warn, .gs-render-deger.ton-warn i { background: var(--gs-amber); }
+.gs-catbars i.ton-fail, .gs-render-deger.ton-fail i { background: var(--gs-red); }
+.gs-catbars .deger { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; color: var(--gs-heading); }
 
-/* Bulgu satırı */
-.gs-finding { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgb(230 232 235 / .6); }
-.gs-finding:last-child { border-bottom: 0; }
-.gs-finding .gs-why { color: var(--gs-muted); font-size: 12.5px; margin-top: 2px; }
+/* ── Erişim kartı ───────────────────────────────────────────────────── */
+.gs-engines { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.gs-engine {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  border: 1px solid var(--gs-line); border-radius: 10px; padding: 14px 14px 12px; background: #fff;
+}
+.gs-engine .ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gs-engine .ad { font-family: var(--gs-font-head); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--gs-heading); }
+.gs-engine .nokta { flex: none; width: 8px; height: 8px; border-radius: 99px; background: #c9cdd3; }
+.gs-engine.ton-ok .nokta { background: #16a34a; }
+.gs-engine.ton-warn .nokta { background: var(--gs-amber); }
+.gs-engine.ton-fail .nokta { background: var(--gs-red); }
+.gs-engine .saglayici { font-size: 11.5px; color: var(--gs-muted); }
+.gs-engine .durum { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--gs-ink2); }
+.gs-engine.ton-ok .durum { color: var(--gs-ok); }
+.gs-engine.ton-warn .durum { color: var(--gs-warn); }
+.gs-engine.ton-fail .durum { color: var(--gs-fail); }
+.gs-engine .kunye { font-size: 11.5px; color: var(--gs-muted); font-variant-numeric: tabular-nums; }
 
-/* Bot matrisi */
+.gs-render {
+  display: grid; gap: 8px 24px; align-items: center;
+  margin-top: 14px; padding: 14px 16px;
+  border-radius: 10px; background: var(--gs-surface);
+}
+@media (min-width: 900px) { .gs-render { grid-template-columns: minmax(0, 1fr) 260px; } }
+.gs-render strong { color: var(--gs-heading); }
+.gs-render .gs-sub { margin: 2px 0 0; font-size: 12.5px; }
+.gs-render-deger { display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--gs-heading); }
+.gs-render-deger .cubuk { height: 8px; background: #fff; }
+
+/* ── Sıradaki işler: editoryal sıra numarası ("01") ─────────────────── */
+.gs-actions { list-style: none; margin: 0; padding: 0; counter-reset: gs-is; }
+.gs-actions li {
+  counter-increment: gs-is;
+  position: relative; margin: 0; padding: 14px 0 14px 44px;
+  border-bottom: 1px solid var(--gs-line-2);
+}
+.gs-actions li:last-child { border-bottom: 0; padding-bottom: 2px; }
+.gs-actions li:first-child { padding-top: 2px; }
+.gs-actions li::before {
+  content: counter(gs-is, decimal-leading-zero);
+  position: absolute; left: 0; top: 13px;
+  font-family: var(--gs-font-head); font-weight: 600; font-size: 17px; letter-spacing: -0.02em;
+  color: var(--gs-tool); font-variant-numeric: tabular-nums;
+}
+.gs-actions li:first-child::before { top: 1px; }
+.gs-actions .baslik { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.gs-actions .baslik strong { color: var(--gs-heading); font-size: 14px; }
+.gs-actions .baslik strong::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 99px; vertical-align: 2px; background: #c9cdd3; }
+.gs-actions li.ton-fail .baslik strong::after { background: var(--gs-red); }
+.gs-actions li.ton-warn .baslik strong::after { background: var(--gs-amber); }
+.gs-actions p { margin: 4px 0 0; color: var(--gs-soft); font-size: 13px; max-width: 80ch; }
+.gs-empty-ok { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--gs-heading); font-weight: 600; }
+.gs-check { width: 22px; height: 22px; border-radius: 99px; background: var(--gs-heading); position: relative; flex: none; }
+.gs-check::after { content: ""; position: absolute; left: 8px; top: 5px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+/* ── Kilometre taşları (siyah tik, gri bekleyen) ───────────────────── */
+.gs-milestones { list-style: none; margin: 0; padding: 0; }
+.gs-milestones li {
+  position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center; gap: 12px; margin: 0; padding: 8px 0; font-size: 13px;
+}
+.gs-milestones li:not(:last-child)::after {
+  content: ""; position: absolute; left: 9.5px; top: 29px; bottom: -8px; width: 1px; background: var(--gs-line);
+}
+.gs-milestones li.tamam:not(:last-child)::after { background: var(--gs-heading); }
+.gs-milestones .isaret {
+  width: 20px; height: 20px; border-radius: 99px; border: 1.5px solid #c9cdd3; background: #fff;
+  position: relative; z-index: 1;
+}
+.gs-milestones .tamam .isaret { border-color: var(--gs-heading); background: var(--gs-heading); }
+.gs-milestones .tamam .isaret::after { content: ""; position: absolute; left: 5.5px; top: 2px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.gs-milestones .sirada .isaret { border-color: var(--gs-tool); }
+.gs-milestones .sirada .isaret::after { content: ""; position: absolute; inset: 4.5px; border-radius: 99px; background: var(--gs-tool); }
+.gs-milestones .ad { color: var(--gs-heading); font-weight: 600; }
+.gs-milestones li:not(.tamam) .ad { color: var(--gs-muted); font-weight: 500; }
+.gs-milestones .zaman { color: var(--gs-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ── Grafikler (tek renk: --gs-chart) ───────────────────────────────── */
+.gs-chart { position: relative; width: 100%; }
+.gs-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gs-chart .izgara { stroke: var(--gs-line-2); stroke-width: 1; }
+.gs-chart .eksen { fill: var(--gs-muted); font-size: 11px; font-family: var(--gs-font); font-variant-numeric: tabular-nums; }
+.gs-chart .alan { fill: rgb(74 82 196 / .08); }
+.gs-chart .cizgi { fill: none; stroke: var(--gs-chart); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.gs-chart .isaret { stroke: #b9bec6; stroke-width: 1; stroke-dasharray: 3 3; }
+.gs-chart .nokta { fill: #fff; stroke: var(--gs-chart); stroke-width: 2.5; }
+.gs-chart-ipucu {
+  position: absolute; pointer-events: none; white-space: nowrap;
+  background: var(--gs-heading); color: #fff; font-size: 12px; font-weight: 600;
+  padding: 5px 9px; border-radius: 6px;
+}
+.gs-bars { display: flex; align-items: flex-end; gap: 3px; height: 84px; }
+.gs-bars span { flex: 1; min-width: 0; background: var(--gs-chart); border-radius: 2px 2px 0 0; opacity: .85; transition: opacity .15s; }
+.gs-bars span:hover { opacity: 1; }
+.gs-bars span.bos { background: var(--gs-line); opacity: 1; }
+
+/* ── Uyarı bandı: erişim kaybı (1.1b) ─────────────────────────────────── */
+.gs-alert {
+  margin: -8px 0 22px; padding: 16px 20px;
+  border: 1px solid var(--gs-fail-line); border-radius: 12px;
+  background: var(--gs-fail-bg); color: var(--gs-ink2);
+}
+.gs-alert .baslik { display: block; font-family: var(--gs-font-head); font-weight: 600; color: var(--gs-fail); font-size: 15px; margin-bottom: 4px; }
+.gs-alert p { margin: 0 0 8px; }
+.gs-alert ul { margin: 0 0 8px; padding: 0; list-style: none; }
+.gs-alert li { margin: 0; padding: 3px 0; }
+.gs-alert p.gs-meta-text { margin: 0; }
+
+/* ── Bulgu satırı ───────────────────────────────────────────────────── */
+.gs-finding { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--gs-line-2); }
+.gs-finding:first-child { padding-top: 0; }
+.gs-finding:last-child { border-bottom: 0; padding-bottom: 0; }
+.gs-finding > .gs-badge { margin-top: 2px; min-width: 64px; justify-content: center; }
+.gs-finding strong { color: var(--gs-heading); }
+.gs-finding .gs-why { color: var(--gs-soft); font-size: 13px; margin: 4px 0 0; }
+
+/* ── Bot matrisi ────────────────────────────────────────────────────── */
 .gs-matrix-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 0; border-bottom: 1px solid rgb(230 232 235 / .6);
+  padding: 10px 0; border-bottom: 1px solid var(--gs-line-2);
 }
 .gs-matrix-row:last-child { border-bottom: 0; }
-.gs-note { border-left: 3px solid var(--gs-tool); background: rgb(40 45 121 / .04); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 13px; margin: 12px 0; }
-.gs-note.uyari { border-color: #b45309; background: #fffbeb; }
-.gs-note.durust { border-color: var(--gs-muted); background: var(--gs-surface); }
+.gs-matrix-row { flex-wrap: wrap; }
+.gs-matrix-row > span:first-child { flex: 1 1 220px; min-width: 0; }
+.gs-matrix-row select { flex: 0 1 auto; max-width: 100%; }
 
-/* Düğmeler — panel primaryBtn/ghostBtn dili. */
+/* ── Not kutuları: düz zemin, kenar şeridi YOK ──────────────────────── */
+.gs-note { background: #fff; border: 1px solid var(--gs-line); color: var(--gs-ink2); padding: 11px 14px; border-radius: 10px; font-size: 13px; margin: 12px 0; }
+.gs-card .gs-note { background: var(--gs-surface); border-color: transparent; }
+.gs-note.uyari { background: var(--gs-warn-bg); border: 1px solid var(--gs-warn-line); color: #78350f; }
+.gs-note.durust, .gs-card .gs-note.durust { background: transparent; border: 1px solid var(--gs-line); color: var(--gs-soft); }
+
+/* ── Düğmeler: siyah ana, açık gri ikincil (turksem.com) ────────────── */
 .gs-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  border-radius: 8px; padding: 8px 18px; font-size: 13px; font-weight: 600;
-  cursor: pointer; border: 1px solid transparent; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; line-height: 1.4;
+  cursor: pointer; border: 1px solid transparent; text-decoration: none; letter-spacing: -0.005em;
+  transition: background .15s, border-color .15s, color .15s;
 }
-.gs-btn.birincil { background: #0c0e12; color: #fff; }
-.gs-btn.birincil:hover { background: #23282d; }
-.gs-btn.golge { background: #fff; color: var(--gs-ink2); border-color: var(--gs-line); }
-.gs-btn.golge:hover { border-color: var(--gs-tool); color: var(--gs-tool); }
-.gs-btn[disabled] { opacity: .6; cursor: wait; }
+.gs-btn.birincil { background: #000; color: #fff; }
+.gs-btn.birincil:hover, .gs-btn.birincil:focus { background: var(--gs-ink2); color: #fff; }
+.gs-btn.golge { background: var(--gs-gray-btn); color: var(--gs-heading); }
+.gs-btn.golge:hover, .gs-btn.golge:focus { background: #e2e5e9; color: var(--gs-heading); }
+.gs-btn.kucuk { padding: 6px 12px; font-size: 12.5px; border-radius: 6px; }
+.gs-btn.dev { padding: 13px 28px; font-size: 15px; border-radius: 10px; }
+.gs-btn[disabled] { opacity: .6; cursor: progress; }
 
-/* Sihirbaz — setup-wizard adım rayı + canlı satır deseni. */
-.gs-wizard { max-width: 760px; margin: 24px auto; }
-.gs-ray { display: flex; gap: 6px; margin: 16px 0 24px; }
-.gs-ray span { height: 6px; flex: 1; border-radius: 999px; background: rgb(230 232 235 / .7); }
-.gs-ray span.aktif { background: var(--gs-heading); }
-.gs-ray span.bitti { background: #22c55e; }
-.gs-step { display: none; }
-.gs-step.acik { display: block; }
-.gs-live { font-size: 13px; padding: 6px 0; display: flex; gap: 8px; align-items: center; }
-.gs-live .cip { width: 18px; height: 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
-.gs-live .cip.ok { background: #f0fdf4; color: #15803d; }
-.gs-live .cip.kos { border: 2px solid rgb(40 45 121 / .25); border-top-color: var(--gs-tool); animation: gs-spin 1s linear infinite; }
-@keyframes gs-spin { to { transform: rotate(360deg); } }
+/* ── Kurulum (onboarding) ───────────────────────────────────────────── */
+.gs-onboard { max-width: 860px; margin: 32px auto 40px; }
+.gs-onboard-marka { display: flex; justify-content: center; margin-bottom: 24px; }
+.gs-onboard-marka .gs-logo svg { height: 22px; }
+.gs-onboard-marka .gs-urun { font-size: 17px; line-height: 22px; }
+.gs-hero {
+  text-align: center; background: #fff; border: 1px solid var(--gs-line);
+  border-radius: 16px; padding: 48px 32px 40px;
+}
+.gs-hero h1 { font-size: 38px; margin: 0 0 14px; letter-spacing: -0.03em; line-height: 1.1; }
+.gs-hero .gs-lead { font-size: 16px; color: var(--gs-soft); max-width: 56ch; margin: 0 auto 28px; }
+.gs-hero .gs-privacy { font-size: 12px; color: var(--gs-muted); margin: 14px 0 0; }
+@media (max-width: 600px) {
+  .gs-hero { padding: 36px 20px 30px; }
+  .gs-hero h1 { font-size: 30px; }
+}
+.gs-checklist { list-style: none; max-width: 460px; margin: 28px auto 0; padding: 0; text-align: left; }
+.gs-checklist li { display: flex; align-items: center; gap: 12px; margin: 0; padding: 8px 0; font-size: 13.5px; color: var(--gs-muted); border-top: 1px solid var(--gs-line-2); }
+.gs-checklist li:first-child { border-top: 0; }
+.gs-checklist li.kos, .gs-checklist li.ok { color: var(--gs-heading); }
+.gs-checklist .cip { flex: none; width: 20px; height: 20px; border-radius: 99px; border: 1.5px solid #c9cdd3; position: relative; }
+.gs-checklist li.kos .cip { border-color: var(--gs-line); border-top-color: var(--gs-heading); animation: gs-spin .9s linear infinite; }
+.gs-checklist li.ok .cip { border-color: var(--gs-heading); background: var(--gs-heading); }
+.gs-checklist li.ok .cip::after { content: ""; position: absolute; left: 5.5px; top: 2px; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.gs-result-head { text-align: center; margin: 0 0 24px; }
+.gs-result-head h1 { font-size: 30px; margin: 0 0 8px; letter-spacing: -0.03em; }
+.gs-result-head .gs-sub { margin: 0 auto; max-width: 60ch; }
+.gs-onboard-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.gs-toggles { list-style: none; margin: 0; padding: 0; }
+.gs-toggles li { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin: 0; padding: 14px 0; border-bottom: 1px solid var(--gs-line-2); }
+.gs-toggles li:first-child { padding-top: 0; }
+.gs-toggles li:last-child { border-bottom: 0; padding-bottom: 0; }
+.gs-toggles .metin strong { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--gs-heading); }
+.gs-toggles .metin span.gs-sub { display: block; margin: 3px 0 0; font-size: 12.5px; }
 
-.gs-textarea { width: 100%; min-height: 320px; font-family: Consolas, Monaco, monospace; font-size: 13px; border: 1px solid var(--gs-line); border-radius: 8px; padding: 12px; }
-.gs-events { font-size: 13px; }
-.gs-events li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid rgb(230 232 235 / .6); margin: 0; }
+/* Anahtar (switch): gerçek checkbox; açıkken SİYAH. */
+.gs-switch { position: relative; display: inline-block; flex: none; width: 38px; height: 22px; margin-top: 2px; }
+.gs-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+.gs-switch .iz { position: absolute; inset: 0; border-radius: 99px; background: #d5d9de; transition: background .15s; }
+.gs-switch .iz::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 99px; background: #fff; transition: transform .15s; }
+.gs-switch input:checked + .iz { background: var(--gs-heading); }
+.gs-switch input:checked + .iz::after { transform: translateX(16px); }
+.gs-switch input:focus-visible + .iz { outline: 2px solid var(--gs-heading); outline-offset: 2px; }
+
+/* ── Form alanları (araç formlarının yüzey zemini) ─────────────────── */
+/* WordPress'in mavi onay kutusu ve radyosu: işaret siyah, tik CSS ile çizilir
+   (WP'nin tik görseli bir data: url'dir; paket bekçisi url()'e izin vermez). */
+.geoseo input[type=checkbox], .geoseo input[type=radio] { border: 1.5px solid #c3c8ce; box-shadow: none; width: 18px; height: 18px; }
+.geoseo input[type=checkbox] { border-radius: 4px; }
+.geoseo input[type=checkbox]:checked, .geoseo input[type=radio]:checked { border-color: var(--gs-heading); }
+.geoseo input[type=checkbox]:checked { background: var(--gs-heading); }
+.geoseo input[type=checkbox]:checked::before {
+  content: ""; display: block; float: none; width: 5px; height: 9px; margin: 1px 0 0 5px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.geoseo input[type=radio] { display: inline-grid; place-content: center; border-radius: 50%; background: #fff; }
+.geoseo input[type=radio]:checked { background: #fff; }
+.geoseo input[type=radio]:checked::before {
+  content: ""; float: none; margin: 0; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--gs-heading); line-height: 0; text-indent: 0;
+}
+.geoseo input[type=checkbox]:focus, .geoseo input[type=radio]:focus { box-shadow: none; outline: 2px solid var(--gs-heading); outline-offset: 2px; }
+.geoseo label { color: var(--gs-ink2); }
+.gs-inline-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.gs-inline-form input[type=text], .geoseo .gs-search, .geoseo .gs-card input[type=text], .geoseo .gs-card input[type=password], .geoseo .gs-card input[type=email], .geoseo .gs-card select {
+  min-height: 38px; padding: 0 12px;
+  border: 1px solid var(--gs-line); border-radius: 8px; font-size: 14px; background: var(--gs-surface); color: var(--gs-heading);
+  box-shadow: none;
+}
+.gs-inline-form input[type=text] { flex: 1 1 220px; min-width: 0; }
+.geoseo .gs-card select, .geoseo .gs-card input[type=text], .geoseo .gs-card input[type=password], .geoseo .gs-card input[type=email], .geoseo .gs-card input[type=url], .geoseo .gs-card input[type=number] { max-width: 100%; }
+.geoseo .gs-card input[type=url], .geoseo .gs-card input[type=number] {
+  min-height: 38px; padding: 0 12px; border: 1px solid var(--gs-line); border-radius: 8px;
+  font-size: 14px; background: var(--gs-surface); color: var(--gs-heading); box-shadow: none;
+}
+/* Etiketli alan: yazı üstte, alan altta (dar ekranda da kartı aşmaz). Onay
+   kutusu ve radyo kendi satırında kalır. */
+.geoseo .gs-card label > :is(select, input[type=text], input[type=password], input[type=email], input[type=url], input[type=number]) {
+  display: block; margin-top: 6px;
+}
+.geoseo .gs-card label:has(> :is(select, input[type=text], input[type=password], input[type=email], input[type=url], input[type=number])) {
+  display: inline-block; max-width: 100%; font-weight: 600; font-size: 13px; color: var(--gs-heading);
+}
+.geoseo .gs-genis { width: 380px; }
+.geoseo .gs-dar { width: 96px; }
+.gs-inline-form input[type=text]:focus, .geoseo .gs-search:focus, .geoseo .gs-card input:focus, .geoseo .gs-card select:focus {
+  border-color: var(--gs-heading); background: #fff; box-shadow: none; outline: none;
+}
+.geoseo .gs-search { width: 100%; max-width: 520px; }
+.gs-form-hata { margin: 6px 0 0; color: var(--gs-fail); font-size: 13px; }
+.gs-textarea { width: 100%; min-height: 320px; font-family: Consolas, Monaco, monospace; font-size: 13px; border: 1px solid var(--gs-line); border-radius: 10px; padding: 12px; background: var(--gs-surface); }
+.gs-textarea:focus { border-color: var(--gs-heading); background: #fff; box-shadow: none; outline: none; }
+
+/* ── Tarayıcılar (1.1) ─────────────────────────────────────────────── */
+.gs-watchlist { list-style: none; margin: 14px 0 0; padding: 0; }
+.gs-watchlist li { margin: 0; padding: 12px 0; border-top: 1px solid var(--gs-line-2); }
+.gs-watchlist .ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.gs-watchlist .ust strong { color: var(--gs-heading); }
+.gs-watchlist .eylem { display: inline-flex; align-items: center; gap: 10px; }
+.gs-watchlist .satir { display: block; color: var(--gs-muted); font-size: 12.5px; }
+.gs-link-btn { background: none; border: 0; padding: 0; color: var(--gs-muted); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gs-link-btn:hover { color: var(--gs-fail); }
+.gs-watch-sonuc { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; }
+.gs-watch-sonuc.ton-ok { color: var(--gs-ok); }
+.gs-watch-sonuc.ton-warn { color: var(--gs-warn); }
+.gs-watch-sonuc.ton-fail { color: var(--gs-fail); }
+.gs-find-sonuc { list-style: none; margin: 14px 0 0; padding: 0; }
+.gs-find-sonuc li { margin: 0; padding: 11px 0; border-top: 1px solid var(--gs-line-2); display: grid; gap: 3px; }
+.gs-find-sonuc .ust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gs-find-sonuc .ust strong { color: var(--gs-heading); }
+.gs-find-sonuc .durum { font-size: 12.5px; color: var(--gs-muted); }
+.gs-find-sonuc li.goruldu .durum { color: var(--gs-ok); font-weight: 600; }
+.gs-find-sonuc li.yok, .gs-find-sonuc li.fazla { color: var(--gs-ink2); font-size: 13px; }
+
+/* ── Listeler ve tablolar ───────────────────────────────────────────── */
+.gs-events { font-size: 13px; margin: 0; padding: 0; list-style: none; }
+.gs-events li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--gs-line-2); margin: 0; }
 .gs-events li:last-child { border-bottom: 0; }
+.gs-events li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gs-heading); }
 .gs-events .zaman { color: var(--gs-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* Boş durum çizimleri: elle çizilmiş satır içi SVG (admin/illustrations.php,
-   site çizgi dili). Boş ekran "bozuk" değil "henüz başlamadı" hissi versin
-   diye varlar; veri gelince yerlerini gerçek grafiklere bırakırlar.
-   Animasyon çizimin İÇİNDE yaşar (İmza Tarzı): akan kesik çizgi + nabız. */
+/* Tablolar. Köşeyi TABLO kırpmaz (1.1 düzeltmesi: `overflow: hidden` dar
+   ekranda son sütunu kesip gizliyordu); köşe hücrelerin kendisi yuvarlanır. */
+.geoseo table.widefat {
+  width: 100%; border: 1px solid var(--gs-line); border-radius: 10px;
+  border-collapse: separate; border-spacing: 0; box-shadow: none; margin-top: 16px; table-layout: auto;
+}
+.geoseo table.widefat thead th, .geoseo table.widefat thead td { background: var(--gs-surface); border-bottom: 1px solid var(--gs-line); }
+.geoseo table.widefat thead tr > :first-child { border-top-left-radius: 9px; }
+.geoseo table.widefat thead tr > :last-child { border-top-right-radius: 9px; }
+.geoseo table.widefat tbody tr:last-child > :first-child { border-bottom-left-radius: 9px; }
+.geoseo table.widefat tbody tr:last-child > :last-child { border-bottom-right-radius: 9px; }
+.geoseo table.widefat:not(:has(thead)) tbody tr:first-child > :first-child { border-top-left-radius: 9px; }
+.geoseo table.widefat:not(:has(thead)) tbody tr:first-child > :last-child { border-top-right-radius: 9px; }
+.geoseo table.widefat th { font-weight: 600; color: var(--gs-soft); font-size: 12px; }
+.geoseo table.widefat th, .geoseo table.widefat td { padding: 10px 14px; vertical-align: top; }
+.geoseo table.widefat td { color: var(--gs-ink2); font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.geoseo table.widefat td:first-child { color: var(--gs-heading); font-weight: 600; }
+.geoseo table.widefat .sayi { text-align: right; white-space: nowrap; }
+.geoseo .striped > tbody > :nth-child(odd) { background: #fff; }
+.geoseo .striped > tbody > :nth-child(even) { background: #fafbfc; }
+
+/* Telefonda (WordPress'in kendi mobil eşiği, 782px) tablo satırı KARTA döner:
+   üstte satırın adı, altında "sütun adı → değer" satırları. Sütun adları
+   hücrenin data-label özelliğinden gelir; başlık satırı ekran okuyucuda kalır. */
+@media (max-width: 782px) {
+  .geoseo table.gs-tablo { border: 0; margin-top: 14px; background: none; }
+  .geoseo table.gs-tablo, .geoseo .gs-tablo tbody, .geoseo .gs-tablo tr, .geoseo .gs-tablo td { display: block; width: auto; }
+  .geoseo .gs-tablo thead {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .geoseo table.gs-tablo > tbody > tr,
+  .geoseo table.gs-tablo > tbody > tr:nth-child(n) {
+    background: #fff; border: 1px solid var(--gs-line); border-radius: 10px;
+    padding: 10px 14px 8px; margin: 0 0 8px;
+  }
+  .geoseo table.gs-tablo > tbody > tr:last-child { margin-bottom: 0; }
+  .geoseo table.gs-tablo td, .geoseo table.gs-tablo tbody tr > td {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    padding: 4px 0; border: 0; border-radius: 0; text-align: right; font-size: 13px;
+  }
+  .geoseo .gs-tablo td::before {
+    content: attr(data-label); flex: none; max-width: 50%;
+    color: var(--gs-muted); font-weight: 600; font-size: 12px; text-align: left;
+  }
+  .geoseo table.gs-tablo td:first-child {
+    display: block; text-align: left; padding: 0 0 8px; margin-bottom: 4px;
+    border-bottom: 1px solid var(--gs-line-2);
+    font-family: var(--gs-font-head); font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em;
+  }
+  .geoseo .gs-tablo td:first-child::before { content: none; }
+  .geoseo table.gs-tablo .sayi { white-space: normal; }
+}
+
+/* İki sütunlu tablo (başlık + rozet): dar ekranda da tablo kalır, başlık sarar. */
+.geoseo table.gs-tablo-iki td.sayi { width: 1%; }
+
+/* Boş durum çizimleri (admin/illustrations.php, site çizgi dili). */
 .gs-illus { display: block; width: 200px; max-width: 60%; height: auto; aspect-ratio: 1; margin: 4px auto 14px; }
 .gs-illus.genis { width: 240px; }
 .gs-illus .akan { stroke-dasharray: 2 6; animation: gs-akis 1.4s linear infinite; }
 .gs-illus .nabiz { animation: gs-nabiz 1.8s ease-in-out infinite; }
 @keyframes gs-akis { to { stroke-dashoffset: -8; } }
-@keyframes gs-nabiz { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+@keyframes gs-nabiz { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes gs-spin { to { transform: rotate(360deg); } }
+
+/* Bekleme durumu (veri gelmeden önce kart boş kalmasın). */
+.gs-waiting { display: flex; align-items: center; gap: 16px; padding: 6px 0 2px; }
+.gs-waiting .gs-illus { width: 96px; max-width: 96px; margin: 0; }
+.gs-waiting p { margin: 0; color: var(--gs-ink2); }
+
+/* İçerik Zekası canlı satırı (yazı başına değerlendirme). */
+.gs-live { font-size: 13px; padding: 6px 0; display: flex; gap: 8px; align-items: center; }
+.gs-live .cip { width: 18px; height: 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.gs-live .cip.ok { background: var(--gs-ok-bg); color: var(--gs-ok); }
+.gs-live .cip.kos { border: 2px solid var(--gs-line); border-top-color: var(--gs-heading); animation: gs-spin 1s linear infinite; }
+
+/* ── Tanıtım turu: yerel <dialog> ───────────────────────────────────────
+   Büyük sıra rakamı (sitenin indigo istatistik rakamları gibi), Poppins
+   başlık, canlı satırda sitenin siyah "NOTICE" etiketi, ince ilerleme çubuğu. */
+.gs-tour {
+  width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px); overflow: auto;
+  padding: 30px 32px 22px; border: 0; border-radius: 16px;
+  background: #fff; color: var(--gs-ink); box-shadow: var(--gs-shadow-overlay);
+}
+.gs-tour::backdrop { background: rgb(12 14 18 / .5); }
+.gs-tour[open] { animation: gs-tur-gir .18s ease-out; }
+@keyframes gs-tur-gir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.gs-tour [hidden] { display: none !important; }
+.gs-tour-x {
+  position: absolute; top: 14px; right: 14px; width: 32px; height: 32px;
+  border: 0; border-radius: 6px; background: none; color: var(--gs-muted);
+  font-size: 22px; line-height: 1; cursor: pointer;
+}
+.gs-tour-x:hover { background: var(--gs-surface); color: var(--gs-heading); }
+.gs-tour-ust {
+  margin: 0 40px 18px 0; color: var(--gs-tool);
+  font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+}
+.gs-tour-adim { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; align-items: start; min-height: 230px; }
+.gs-tour-adim:not([hidden]) { animation: gs-tur-adim .2s ease-out; }
+@keyframes gs-tur-adim { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+.gs-tour-no {
+  font-family: var(--gs-font-head); font-weight: 600; font-size: 40px; line-height: 1;
+  letter-spacing: -0.04em; color: var(--gs-tool); font-variant-numeric: tabular-nums;
+}
+.gs-tour-metin h2 { margin: 3px 0 10px; font-size: 22px; letter-spacing: -0.025em; }
+.gs-tour-metin p { margin: 0 0 14px; color: var(--gs-soft); font-size: 14.5px; line-height: 1.65; }
+.gs-tour-metin .gs-tour-canli {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; border-radius: 8px;
+  background: var(--gs-surface); color: var(--gs-heading); font-weight: 600; font-size: 13.5px; line-height: 1.45;
+}
+.gs-tour-canli .etiket {
+  flex: none; align-self: flex-start; margin-top: 1px;
+  background: #000; color: #fff; border-radius: 4px; padding: 2px 7px;
+  font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; line-height: 1.6;
+}
+.gs-tour-metin .gs-tour-not {
+  padding: 11px 14px; border: 1px solid var(--gs-warn-line); border-radius: 10px;
+  background: var(--gs-warn-bg); color: #78350f; font-size: 13px;
+}
+.gs-tour-alt {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+  margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--gs-line);
+}
+.gs-tour-noktalar { display: flex; gap: 4px; }
+.gs-tour-noktalar span { width: 22px; height: 3px; border-radius: 2px; background: var(--gs-line); transition: background .2s; }
+.gs-tour-noktalar span.aktif, .gs-tour-noktalar span:has(~ span.aktif) { background: var(--gs-heading); }
+.gs-tour-sayac { color: var(--gs-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.gs-tour-dugmeler { display: flex; gap: 8px; margin-left: auto; }
+@media (max-width: 600px) {
+  .gs-tour { padding: 24px 18px 16px; }
+  .gs-tour-adim { grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 0; }
+  .gs-tour-no { font-size: 30px; }
+  .gs-tour-dugmeler { width: 100%; }
+  .gs-tour-dugmeler .birincil { margin-left: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gs-illus .akan, .gs-illus .nabiz { animation: none; }
+  .gs-illus .akan, .gs-illus .nabiz,
+  .gs-checklist li.kos .cip, .gs-live .cip.kos,
+  .gs-tour[open], .gs-tour-adim:not([hidden]) { animation: none; }
+  .gs-tour-noktalar span { transition: none; }
+  .gs-dial .deger { transition: none; }
 }

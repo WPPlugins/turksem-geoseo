@@ -613,9 +613,9 @@ return array(
         'de' => 'Zugang für KI-Crawler',
       ),
       'why' => array(
-        'tr' => 'GPTBot/ClaudeBot/Perplexity siteyi görebiliyor mu?',
-        'en' => 'Can GPTBot, ClaudeBot and Perplexity see the site?',
-        'de' => 'Können GPTBot, ClaudeBot und Perplexity die Website sehen?',
+        'tr' => 'robots.txt, AI tarayıcılarından hangilerini içeri alıyor? AI aramasında görünmeyi OAI-SearchBot, Claude-SearchBot ve PerplexityBot belirler.',
+        'en' => 'Which AI crawlers does robots.txt let in? OAI-SearchBot, Claude-SearchBot and PerplexityBot decide whether you appear in AI search.',
+        'de' => 'Welche KI-Crawler lässt die robots.txt herein? Ob Sie in der KI-Suche erscheinen, entscheiden OAI-SearchBot, Claude-SearchBot und PerplexityBot.',
       ),
     ),
     'indexing.robotsTxtValidity' => array(
@@ -893,9 +893,9 @@ return array(
         'de' => 'Verfügbarkeit im Rohinhalt',
       ),
       'why' => array(
-        'tr' => 'AI botları JS çalıştırmaz - ham HTML\'de içerik var mı?',
-        'en' => 'AI bots don\'t run JS - is the content in the raw HTML?',
-        'de' => 'KI-Bots führen kein JS aus - steht der Inhalt im rohen HTML?',
+        'tr' => 'AI tarayıcıları JavaScript çalıştırmaz; içerik ham HTML\'de var mı?',
+        'en' => 'AI crawlers don\'t run JavaScript. Is the content in the raw HTML?',
+        'de' => 'KI-Crawler führen kein JavaScript aus. Steht der Inhalt im rohen HTML?',
       ),
     ),
     'ai.llmsTxt' => array(
@@ -925,9 +925,9 @@ return array(
         'de' => 'Zugriff für KI-Crawler',
       ),
       'why' => array(
-        'tr' => 'Sunucu, robots.txt izin verse bile bota farklı yanıt verebilir; sayfa alınamıyorsa geri kalan her şey boşa gider.',
-        'en' => 'Your server can answer a bot differently even when robots.txt allows it; if the page cannot be fetched, nothing else matters.',
-        'de' => 'Ihr Server kann einem Bot anders antworten, obwohl die robots.txt es erlaubt; wenn die Seite nicht abrufbar ist, hilft alles Übrige nichts.',
+        'tr' => 'Sunucu, robots.txt izin verse bile AI tarayıcısına farklı yanıt verebilir; sayfa alınamıyorsa geri kalan her şey boşa gider.',
+        'en' => 'Your server can answer an AI crawler differently even when robots.txt allows it; if the page cannot be fetched, nothing else matters.',
+        'de' => 'Ihr Server kann einem KI-Crawler anders antworten, obwohl die robots.txt es erlaubt; wenn die Seite nicht abrufbar ist, hilft alles Übrige nichts.',
       ),
     ),
     'ai.rawCoverage' => array(

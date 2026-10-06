@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       Turksem GEOSEO – AI Bot Tracker & SEO Audit
+ * Plugin Name:       Turksem GEO SEO – AI Bot Tracker, llms.txt & GEO Audit
  * Plugin URI:        https://www.turksem.com/geoseo
- * Description:       Measure AI bot activity, audit your SEO with plain-language reasons, publish llms.txt, manage AI crawler access, and prove the impact. Runs alongside other SEO plugins.
- * Version:           1.0.0
+ * Description:       Measure AI bot activity and 1,500 known crawlers, audit your SEO with plain-language reasons, manage AI crawler access, publish llms.txt, and prove the impact. Runs alongside other SEO plugins.
+ * Version:           1.1.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Turk SEM
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GEOSEO_VERSION', '1.0.0' );
+define( 'GEOSEO_VERSION', '1.1.0' );
 define( 'GEOSEO_FILE', __FILE__ );
 define( 'GEOSEO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GEOSEO_URL', plugin_dir_url( __FILE__ ) );
@@ -31,6 +31,7 @@ require_once GEOSEO_DIR . 'includes/class-i18n.php';
 require_once GEOSEO_DIR . 'includes/class-conflict-detector.php';
 require_once GEOSEO_DIR . 'includes/class-annotations.php';
 require_once GEOSEO_DIR . 'includes/class-bot-logger.php';
+require_once GEOSEO_DIR . 'includes/class-crawlers.php';
 require_once GEOSEO_DIR . 'includes/class-llms-writer.php';
 require_once GEOSEO_DIR . 'includes/class-robots-manager.php';
 require_once GEOSEO_DIR . 'includes/class-indexnow.php';
@@ -47,6 +48,8 @@ require_once GEOSEO_DIR . 'includes/audit/class-audit-schema.php';
 require_once GEOSEO_DIR . 'includes/audit/class-audit-eeat.php';
 require_once GEOSEO_DIR . 'includes/audit/class-audit-security.php';
 require_once GEOSEO_DIR . 'includes/class-audit.php';
+require_once GEOSEO_DIR . 'includes/class-watch.php';
+require_once GEOSEO_DIR . 'includes/class-mailer.php';
 require_once GEOSEO_DIR . 'includes/class-activator.php';
 require_once GEOSEO_DIR . 'includes/class-deactivator.php';
 require_once GEOSEO_DIR . 'includes/class-geoseo.php';

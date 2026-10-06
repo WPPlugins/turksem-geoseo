@@ -18,6 +18,8 @@ function geoseo_uninstall_site() {
 	// Cron ve kısa ömürlü kayıtlar politika fark etmeksizin gider.
 	wp_clear_scheduled_hook( 'geoseo_daily_prune' );
 	wp_clear_scheduled_hook( 'geoseo_weekly_audit' );
+	wp_clear_scheduled_hook( 'geoseo_daily_watch' );
+	wp_clear_scheduled_hook( 'geoseo_weekly_digest' );
 	delete_transient( 'geoseo_wizard_redirect' );
 	delete_transient( 'geoseo_audit_progress' );
 	// IndexNow debounce kilitleri (geoseo_inping_{id}) — desenle temizlik.
@@ -35,6 +37,8 @@ function geoseo_uninstall_site() {
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- kaldırma temizliği.
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}geoseo_bot_hits" );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange -- kaldırma temizliği.
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}geoseo_crawler_daily" );
 	foreach ( array(
 		'geoseo_settings',
 		'geoseo_annotations',
@@ -43,9 +47,18 @@ function geoseo_uninstall_site() {
 		'geoseo_flush_needed',
 		'geoseo_db_version',
 		'geoseo_ai_usage',
+		'geoseo_installed_at',
+		'geoseo_milestones',
+		'geoseo_first_check',
+		'geoseo_watch',
+		'geoseo_access_alert',
+		'geoseo_watch_bots',
+		'geoseo_whats_new',
 	) as $secenek ) {
 		delete_option( $secenek );
 	}
+	// Tanıtım turu: kullanıcı başına "görüldü" işareti.
+	delete_metadata( 'user', 0, 'geoseo_tour_seen', '', true );
 	// İçerik Zekası kanaatleri (yazı metaları) da gider; anahtar zaten
 	// geoseo_settings içindeydi ve yukarıda silindi.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery

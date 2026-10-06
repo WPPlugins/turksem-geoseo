@@ -16,6 +16,7 @@ $rozet = array( 'pass' => 'ok', 'warn' => 'warn', 'fail' => 'fail' );
 $dil_bicim = get_option( 'date_format' );
 ?>
 <div class="wrap geoseo">
+	<?php geoseo_ui_header( 'geoseo-brain' ); ?>
 	<h1><?php echo esc_html( geoseo_t( 'brain.title' ) ); ?></h1>
 	<p class="gs-sub"><?php echo esc_html( geoseo_t( 'brain.sub' ) ); ?></p>
 	<p class="gs-note durust"><?php echo esc_html( geoseo_t( 'brain.honest' ) ); ?></p>

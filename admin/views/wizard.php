@@ -1,103 +1,121 @@
 <?php
-// GEOSEO kurulum sihirbazı — 4 adım (sitedeki setup-wizard telemetri deseni:
-// adım rayı + canlı satırlar; kullanıcı asla donmuş ekran görmez). Adımların
-// içeriği ÖLÇ → DENETLE → DÜZELT → KANITLA döngüsünü tanıtır; hiçbir düzeltme
-// kendiliğinden açılmaz, hepsini kullanıcı onaylar.
+// Turksem GEO SEO kurulumu (1.1) — üç durak, her biri sunucuda çizilir:
+//   check   → tek soru, tek düğme, canlı kontrol listesi
+//   results → puan + "yapay zeka sitenizi okuyabiliyor mu" + ilk 3 iş
+//   keep    → arka planda çalışacaklar (anahtarlar) → pano
+// 1.0'da sonuç sihirbazda görünmüyor, kullanıcı boş panoya düşüyordu
+// (docs/geoseo-1.1-plan.md §1). Değer İLK DAKİKADA burada gösterilir.
 defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals -- görünüm dosyası: GEOSEO_Admin::view() içinden method kapsamında include edilir, değişkenler global değildir.
 
-
 /** @var ?string $komsu @var array $ayar */
+$snapshot = GEOSEO_Audit::snapshot();
+$adim     = isset( $_GET['step'] ) ? sanitize_key( wp_unslash( $_GET['step'] ) ) : 'check'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- salt gezinme, yan etki yok.
+if ( ! in_array( $adim, array( 'check', 'results', 'keep' ), true ) || ( 'results' === $adim && empty( $snapshot ) ) ) {
+	$adim = 'check';
+}
+$adres = function ( $durak ) {
+	return admin_url( 'admin.php?page=geoseo-wizard&step=' . $durak );
+};
 ?>
 <div class="wrap geoseo">
-	<div class="gs-wizard" data-gs-wizard>
-		<h1><?php echo esc_html( geoseo_t( 'wiz.title' ) ); ?></h1>
-		<div class="gs-ray"><span></span><span></span><span></span><span></span></div>
+<div class="gs-onboard">
+	<div class="gs-onboard-marka"><?php geoseo_ui_brand(); ?></div>
 
-		<!-- Adım 1: Tanışma ve ilk tarama -->
-		<div class="gs-step acik">
-			<div class="gs-card"><div class="gs-card-body">
-				<?php geoseo_illus( 'wizard', true ); ?>
-				<h2><?php echo esc_html( geoseo_t( 'wiz.step1' ) ); ?></h2>
-				<?php if ( $komsu ) : ?>
-					<p class="gs-note"><?php echo esc_html( geoseo_t( 'wiz.coexist', array( 'plugin' => $komsu ) ) ); ?></p>
-				<?php else : ?>
-					<p class="gs-note"><?php echo esc_html( geoseo_t( 'wiz.noSeoPlugin' ) ); ?></p>
-				<?php endif; ?>
-				<p>
-					<button type="button" class="gs-btn birincil" data-gs-audit><?php echo esc_html( geoseo_t( 'wiz.startScan' ) ); ?></button>
-				</p>
-				<p class="gs-live" data-gs-live style="display:none"><span class="cip kos" aria-hidden="true"></span><span data-gs-audit-status class="gs-sub"></span></p>
-			</div></div>
-			<p><button type="button" class="gs-btn golge" data-gs-step="next"><?php echo esc_html( geoseo_t( 'common.next' ) ); ?></button></p>
+	<?php if ( 'check' === $adim ) : ?>
+		<section class="gs-hero">
+			<p class="gs-eyebrow"><?php echo esc_html( geoseo_t( 'wiz2.eyebrow' ) ); ?></p>
+			<h1><?php geoseo_ui_vurgu( geoseo_t( 'wiz2.title' ), geoseo_t( 'wiz2.titleMark' ) ); ?></h1>
+			<p class="gs-lead"><?php echo esc_html( geoseo_t( 'wiz2.lead' ) ); ?></p>
+			<button type="button" class="gs-btn birincil dev" data-gs-audit data-gs-next="<?php echo esc_url( $adres( 'results' ) ); ?>">
+				<?php echo esc_html( geoseo_t( 'wiz2.cta' ) ); ?>
+			</button>
+			<ul class="gs-checklist" data-gs-checklist hidden>
+				<?php
+				// Toplam, GEOSEO_Audit::tick() ile AYNI formül: liste ilk anda da gerçek sayıyı gösterir.
+				$icerik_toplam = (int) wp_count_posts( 'post' )->publish + (int) wp_count_posts( 'page' )->publish;
+				?>
+				<li data-gs-row="content"><span class="cip" aria-hidden="true"></span><span class="metin" data-gs-row-text><?php echo esc_html( geoseo_t( 'wiz2.runContent', array( 'done' => number_format_i18n( 0 ), 'total' => number_format_i18n( $icerik_toplam ) ) ) ); ?></span></li>
+				<li data-gs-row="access"><span class="cip" aria-hidden="true"></span><span><?php echo esc_html( geoseo_t( 'wiz2.runAccess' ) ); ?></span></li>
+				<li data-gs-row="render"><span class="cip" aria-hidden="true"></span><span><?php echo esc_html( geoseo_t( 'wiz2.runRender' ) ); ?></span></li>
+			</ul>
+			<?php if ( $komsu ) : ?>
+				<p class="gs-privacy"><?php echo esc_html( geoseo_t( 'wiz.coexist', array( 'plugin' => $komsu ) ) ); ?></p>
+			<?php endif; ?>
+		</section>
+
+	<?php elseif ( 'results' === $adim ) : ?>
+		<div class="gs-result-head">
+			<h1><?php geoseo_ui_vurgu( geoseo_t( 'wiz2.resultTitle' ), geoseo_t( 'wiz2.resultTitleMark' ) ); ?></h1>
+			<p class="gs-sub"><?php echo esc_html( geoseo_t( 'wiz2.resultLead' ) ); ?></p>
+		</div>
+		<div class="gs-grid bir-iki gs-row">
+			<section class="gs-card">
+				<div class="gs-card-head"><h2><?php echo esc_html( geoseo_t( 'score.title' ) ); ?></h2></div>
+				<div class="gs-card-body gs-score">
+					<?php geoseo_ui_ring( $snapshot['overall'], $snapshot['grade'] ); ?>
+					<?php if ( ! empty( $snapshot['categories'] ) ) { geoseo_ui_category_bars( $snapshot['categories'] ); } ?>
+				</div>
+			</section>
+			<?php geoseo_ui_access_card( $snapshot ); ?>
+		</div>
+		<?php geoseo_ui_actions_card( $snapshot, 3 ); ?>
+		<div class="gs-onboard-foot">
+			<a class="gs-btn birincil" href="<?php echo esc_url( $adres( 'keep' ) ); ?>"><?php echo esc_html( geoseo_t( 'wiz2.continue' ) ); ?> →</a>
 		</div>
 
-		<!-- Adım 2: Ölçümü aç -->
-		<div class="gs-step">
-			<div class="gs-card"><div class="gs-card-body">
-				<h2><?php echo esc_html( geoseo_t( 'wiz.step2' ) ); ?></h2>
-				<p class="gs-sub"><?php echo esc_html( geoseo_t( 'wiz.measureIntro' ) ); ?></p>
-				<form data-gs-settings>
-					<p><label><input type="checkbox" name="bot_log" <?php checked( $ayar['bot_log'] ); ?>>
-						<?php echo esc_html( geoseo_t( 'set.botLog' ) ); ?></label></p>
-					<p><label><input type="checkbox" name="referral_track" <?php checked( $ayar['referral_track'] ); ?>>
-						<?php echo esc_html( geoseo_t( 'dash.referralTitle' ) ); ?></label></p>
-					<p class="gs-note durust"><?php echo esc_html( geoseo_t( 'set.botLogSub' ) ); ?></p>
-					<p><button type="submit" class="gs-btn golge"><?php echo esc_html( geoseo_t( 'common.save' ) ); ?></button>
-					<span data-gs-notice style="display:none" class="gs-badge ok"></span></p>
-				</form>
-			</div></div>
-			<p>
-				<button type="button" class="gs-btn golge" data-gs-step="prev"><?php echo esc_html( geoseo_t( 'common.back' ) ); ?></button>
-				<button type="button" class="gs-btn birincil" data-gs-step="next"><?php echo esc_html( geoseo_t( 'common.next' ) ); ?></button>
-			</p>
+	<?php else : ?>
+		<form class="gs-card" data-gs-settings>
+			<div class="gs-card-head">
+				<div>
+					<h2><?php echo esc_html( geoseo_t( 'wiz2.keepTitle' ) ); ?></h2>
+					<p class="gs-sub"><?php echo esc_html( geoseo_t( 'wiz2.keepLead' ) ); ?></p>
+				</div>
+			</div>
+			<div class="gs-card-body">
+				<ul class="gs-toggles">
+					<?php
+					$secenekler = array(
+						array( 'bot_log', 'set.botLog', 'set.botLogSub', true ),
+						array( 'referral_track', 'dash.referralTitle', 'dash.referralSub', true ),
+						array( 'indexnow', 'set.indexnow', 'set.indexnowSub', false ),
+						array( 'schema', 'set.schema', $komsu ? 'set.schemaConflict' : 'set.schemaSub', false ),
+						array( 'alert_email', 'set.alertEmail', 'set.alertEmailSub', true ),
+						array( 'digest', 'set.digest', 'set.digestSub', true ),
+					);
+					/* Mail anahtarları ayar şemasında varsayılan KAPALI (güncelleme alan
+					   kurulum habersiz mail almasın). Kurulum ekranında ise ilk kez açık
+					   gösterilir: kullanıcı görür, kapatabilir, "Panoyu aç" seçimi kaydeder. */
+					$ilk_kurulum = empty( $ayar['wizard_done'] );
+					$alici       = GEOSEO_Mailer::recipient();
+					foreach ( $secenekler as $s ) :
+						?>
+						<li>
+							<div class="metin">
+								<strong>
+									<?php echo esc_html( geoseo_t( $s[1] ) ); ?>
+									<?php if ( $s[3] ) : ?>
+										<span class="gs-badge indigo"><?php echo esc_html( geoseo_t( 'wiz2.recommended' ) ); ?></span>
+									<?php endif; ?>
+								</strong>
+								<span class="gs-sub"><?php echo esc_html( geoseo_t( $s[2], array( 'plugin' => (string) $komsu, 'email' => $alici ) ) ); ?></span>
+							</div>
+							<label class="gs-switch">
+								<input type="checkbox" name="<?php echo esc_attr( $s[0] ); ?>" <?php checked( ! empty( $ayar[ $s[0] ] ) || ( $ilk_kurulum && in_array( $s[0], array( 'alert_email', 'digest' ), true ) ) ); ?>>
+								<span class="iz"></span>
+								<span class="screen-reader-text"><?php echo esc_html( geoseo_t( $s[1] ) ); ?></span>
+							</label>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			</div>
+		</form>
+		<div class="gs-onboard-foot">
+			<a class="gs-btn golge" href="<?php echo esc_url( $adres( 'results' ) ); ?>"><?php echo esc_html( geoseo_t( 'common.back' ) ); ?></a>
+			<button type="button" class="gs-btn birincil" data-gs-finish data-gs-href="<?php echo esc_url( admin_url( 'admin.php?page=geoseo' ) ); ?>">
+				<?php echo esc_html( geoseo_t( 'wiz2.finish' ) ); ?> →
+			</button>
 		</div>
-
-		<!-- Adım 3: Düzeltmeleri kur -->
-		<div class="gs-step">
-			<div class="gs-card"><div class="gs-card-body">
-				<h2><?php echo esc_html( geoseo_t( 'wiz.step3' ) ); ?></h2>
-				<p class="gs-sub"><?php echo esc_html( geoseo_t( 'wiz.fixIntro' ) ); ?></p>
-				<form data-gs-settings>
-					<p><label><input type="checkbox" name="indexnow" <?php checked( $ayar['indexnow'] ); ?>>
-						<?php echo esc_html( geoseo_t( 'set.indexnow' ) ); ?></label>
-						<span class="gs-sub"><?php echo esc_html( geoseo_t( 'set.indexnowSub' ) ); ?></span></p>
-					<p><label><input type="checkbox" name="schema" <?php checked( $ayar['schema'] ); ?>>
-						<?php echo esc_html( geoseo_t( 'set.schema' ) ); ?></label>
-						<span class="gs-sub"><?php echo esc_html( geoseo_t( 'set.schemaSub' ) ); ?></span></p>
-					<p><button type="submit" class="gs-btn golge"><?php echo esc_html( geoseo_t( 'common.save' ) ); ?></button>
-					<span data-gs-notice style="display:none" class="gs-badge ok"></span></p>
-				</form>
-				<p class="gs-note durust"><?php echo esc_html( geoseo_t( 'llms.honest' ) ); ?></p>
-				<p><a class="gs-btn golge" href="<?php echo esc_url( admin_url( 'admin.php?page=geoseo-llms' ) ); ?>">
-					<?php echo esc_html( geoseo_t( 'menu.llms' ) . ' →' ); ?></a>
-				<a class="gs-btn golge" href="<?php echo esc_url( admin_url( 'admin.php?page=geoseo-ai-access' ) ); ?>">
-					<?php echo esc_html( geoseo_t( 'menu.aiAccess' ) . ' →' ); ?></a></p>
-			</div></div>
-			<p>
-				<button type="button" class="gs-btn golge" data-gs-step="prev"><?php echo esc_html( geoseo_t( 'common.back' ) ); ?></button>
-				<button type="button" class="gs-btn birincil" data-gs-step="next"><?php echo esc_html( geoseo_t( 'common.next' ) ); ?></button>
-			</p>
-		</div>
-
-		<!-- Adım 4: Kanıtla ve bağlan -->
-		<div class="gs-step">
-			<div class="gs-card"><div class="gs-card-body">
-				<h2><?php echo esc_html( geoseo_t( 'wiz.step4' ) ); ?></h2>
-				<p class="gs-sub"><?php echo esc_html( geoseo_t( 'wiz.proveIntro' ) ); ?></p>
-				<h3><?php echo esc_html( geoseo_t( 'bridge.title' ) ); ?></h3>
-				<p class="gs-sub"><?php echo esc_html( geoseo_t( 'bridge.sub' ) ); ?></p>
-				<p class="gs-note durust"><?php echo esc_html( geoseo_t( 'bridge.privacy' ) ); ?></p>
-				<p><a class="gs-btn golge"
-					href="<?php echo esc_url( 'https://www.turksem.com/dash?kaynak=geoseo&site=' . rawurlencode( home_url( '/' ) ) ); ?>"
-					target="_blank" rel="noopener noreferrer"><?php echo esc_html( geoseo_t( 'bridge.connect' ) ); ?></a></p>
-			</div></div>
-			<p>
-				<button type="button" class="gs-btn golge" data-gs-step="prev"><?php echo esc_html( geoseo_t( 'common.back' ) ); ?></button>
-				<button type="button" class="gs-btn birincil" data-gs-step="finish"
-					data-gs-href="<?php echo esc_attr( admin_url( 'admin.php?page=geoseo' ) ); ?>">
-					<?php echo esc_html( geoseo_t( 'common.finish' ) ); ?></button>
-			</p>
-		</div>
-	</div>
+	<?php endif; ?>
+</div>
 </div>

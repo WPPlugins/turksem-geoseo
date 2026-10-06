@@ -102,8 +102,16 @@ class GEOSEO_Audit {
 		// GEO kanıt katmanı: botun GERÇEKTEN aldığı yanıt ve GERÇEKTEN
 		// okuyabildiği metin. Sıra önemli — önce erişim, sonra kapsama.
 		$erisim = GEOSEO_Audit_Access::run();
-		$render = ( 'ok' === $erisim['status'] && empty( $erisim['engelli'] ) )
-			? GEOSEO_Audit_Access::render_parity()
+		// Bekçiye işle: ilk kontrol tabanı kurar, düzelen erişim alarmı kaldırır.
+		// Elle kontrolde YENİ alarm/mail yok: sonucu kullanıcı zaten ekranda görüyor.
+		GEOSEO_Watch::observe( $erisim, false );
+		/* Bir bot engelliyse (sunucuda ya da kenarda) kapsama TARAYICI kimliğiyle
+		   ölçülür. 1.0 bu durumda ölçümü hiç yapmıyordu, çünkü engelli bot
+		   kimliğiyle ölçmek "metnin görünmüyor" diye yanlış teşhis üretirdi.
+		   Ama "metin ham HTML'de mi" sorusu kimlikten bağımsızdır: engel ayrı
+		   bir bulgu olarak zaten raporlanır. Test hiç koşamadıysa ölçüm de yok. */
+		$render = 'ok' === $erisim['status']
+			? GEOSEO_Audit_Access::render_parity( 5, ! empty( $erisim['engelli'] ) || ! empty( $erisim['kenar'] ) )
 			: array( 'status' => 'blocked', 'sayfalar' => array(), 'ortalama' => null );
 		$israf  = self::israf_ozeti();
 
@@ -219,6 +227,9 @@ class GEOSEO_Audit {
 		$gecmis   = is_array( $gecmis ) ? $gecmis : array();
 		$gecmis[] = array( 'time' => time(), 'overall' => $genel, 'grade' => $not );
 		update_option( self::HISTORY, array_slice( $gecmis, -12 ), false );
+		// İlk kontrol anı kilometre taşıdır; tarihçe 12'de kırpıldığı için
+		// ayrı tutulur. add_option mevcut değeri ezmez.
+		add_option( 'geoseo_first_check', time(), '', false );
 
 		GEOSEO_Annotations::add( 'auditRun', array( 'grade' => $not, 'overall' => (string) $genel ) );
 	}

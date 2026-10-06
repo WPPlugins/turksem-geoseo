@@ -42,6 +42,18 @@ class GEOSEO_I18n {
 			$metin = self::$copy['en'][ $anahtar ]; // eksik anahtar İngilizceye düşer
 		}
 		if ( $degisken ) {
+			/* TEKİL/ÇOĞUL (1.1): {n?visit|visits} → sayı tam 1 ise ilk biçim,
+			   değilse ikinci. Biçimli sayıda ("1.000") yalnız rakamlara bakılır.
+			   Türkçede sayıdan sonra isim tekil kaldığı için TR metinleri bunu
+			   kullanmaz; EN/DE "1 visits" yazmasın diye var. */
+			$metin = preg_replace_callback(
+				'~\{(\w+)\?([^|{}]*)\|([^{}]*)\}~',
+				static function ( $m ) use ( $degisken ) {
+					$v = isset( $degisken[ $m[1] ] ) ? preg_replace( '/[^0-9]/', '', (string) $degisken[ $m[1] ] ) : '';
+					return '1' === $v ? $m[2] : $m[3];
+				},
+				$metin
+			);
 			$harita = array();
 			foreach ( $degisken as $k => $v ) {
 				$harita[ '{' . $k . '}' ] = (string) $v;

@@ -5,6 +5,7 @@
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/illustrations.php';
+require_once __DIR__ . '/components.php';
 
 class GEOSEO_Admin {
 
@@ -14,6 +15,8 @@ class GEOSEO_Admin {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'admin_init', array( __CLASS__, 'maybe_wizard_redirect' ) );
+		add_filter( 'admin_footer_text', array( __CLASS__, 'footer_text' ), 20 );
+		add_filter( 'admin_body_class', array( __CLASS__, 'body_class' ) );
 
 		add_action( 'wp_ajax_geoseo_audit_tick', array( __CLASS__, 'ajax_audit_tick' ) );
 		add_action( 'wp_ajax_geoseo_ai_review', array( __CLASS__, 'ajax_ai_review' ) );
@@ -22,19 +25,38 @@ class GEOSEO_Admin {
 		add_action( 'wp_ajax_geoseo_llms_save', array( __CLASS__, 'ajax_llms_save' ) );
 		add_action( 'wp_ajax_geoseo_robots_save', array( __CLASS__, 'ajax_robots_save' ) );
 		add_action( 'wp_ajax_geoseo_wizard_done', array( __CLASS__, 'ajax_wizard_done' ) );
+		add_action( 'wp_ajax_geoseo_watch_add', array( __CLASS__, 'ajax_watch_add' ) );
+		add_action( 'wp_ajax_geoseo_watch_remove', array( __CLASS__, 'ajax_watch_remove' ) );
+		add_action( 'wp_ajax_geoseo_watch_test', array( __CLASS__, 'ajax_watch_test' ) );
+		add_action( 'wp_ajax_geoseo_tour_seen', array( __CLASS__, 'ajax_tour_seen' ) );
+	}
+
+	/** Turun sürümü: kullanıcı bu değeri gördüyse kendiliğinden açılmaz. */
+	const TUR_SURUM = '1.1';
+
+	/**
+	 * Panoda kendiliğinden açılacak tur: 'full' (yeni kurulum), 'new' (1.0'dan
+	 * güncelleyen kurulum, "yenilikler") ya da '' (bu kullanıcı gördü).
+	 * Kullanıcı başınadır: aynı sitedeki ikinci yönetici de bir kez görür.
+	 */
+	public static function tour_kind() {
+		if ( self::TUR_SURUM === (string) get_user_meta( get_current_user_id(), 'geoseo_tour_seen', true ) ) {
+			return '';
+		}
+		return self::TUR_SURUM === (string) get_option( 'geoseo_whats_new', '' ) ? 'new' : 'full';
 	}
 
 	public static function menu() {
-		// İkon: satır içi SVG (marka indigo çizgisinde kalkan; dış istek yok).
-		$ikon = 'data:image/svg+xml;base64,' . base64_encode(
-			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#a7aaad" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>'
-		);
-		add_menu_page( 'GEOSEO', 'GEOSEO', self::CAP, 'geoseo', array( __CLASS__, 'render_dashboard' ), $ikon, 81 );
+		// İkon: Türk SEM logosunun güneş işareti (generated/brand.php). WordPress
+		// base64 SVG menü ikonunu kullanıcının renk şemasına göre boyar.
+		$ikon = 'data:image/svg+xml;base64,' . base64_encode( geoseo_brand_svg( 'gunes' ) );
+		add_menu_page( 'Turksem GEO SEO', 'GEO SEO', self::CAP, 'geoseo', array( __CLASS__, 'render_dashboard' ), $ikon, 81 );
 		add_submenu_page( 'geoseo', geoseo_t( 'menu.dashboard' ), geoseo_t( 'menu.dashboard' ), self::CAP, 'geoseo', array( __CLASS__, 'render_dashboard' ) );
 		add_submenu_page( 'geoseo', geoseo_t( 'geo.title' ), geoseo_t( 'geo.title' ), self::CAP, 'geoseo-visibility', array( __CLASS__, 'render_visibility' ) );
 		add_submenu_page( 'geoseo', geoseo_t( 'brain.title' ), geoseo_t( 'brain.title' ), self::CAP, 'geoseo-brain', array( __CLASS__, 'render_brain' ) );
 		add_submenu_page( 'geoseo', geoseo_t( 'menu.audit' ), geoseo_t( 'menu.audit' ), self::CAP, 'geoseo-audit', array( __CLASS__, 'render_audit' ) );
 		add_submenu_page( 'geoseo', geoseo_t( 'menu.aiAccess' ), geoseo_t( 'menu.aiAccess' ), self::CAP, 'geoseo-ai-access', array( __CLASS__, 'render_ai_access' ) );
+		add_submenu_page( 'geoseo', geoseo_t( 'crawl.menu' ), geoseo_t( 'crawl.menu' ), self::CAP, 'geoseo-crawlers', array( __CLASS__, 'render_crawlers' ) );
 		add_submenu_page( 'geoseo', geoseo_t( 'menu.llms' ), geoseo_t( 'menu.llms' ), self::CAP, 'geoseo-llms', array( __CLASS__, 'render_llms' ) );
 		add_submenu_page( 'geoseo', geoseo_t( 'menu.settings' ), geoseo_t( 'menu.settings' ), self::CAP, 'geoseo-settings', array( __CLASS__, 'render_settings' ) );
 		/* Sihirbaz menüde GÖRÜNMEZ, doğrudan adresle açılır (aktivasyonda
@@ -70,6 +92,7 @@ class GEOSEO_Admin {
 				'nonce' => wp_create_nonce( 'geoseo' ),
 				'copy'  => array(
 					'progress'  => geoseo_t( 'audit.progress' ),
+					'runContent' => geoseo_t( 'wiz2.runContent' ),
 					'mini'      => geoseo_t( 'wiz.miniScore' ),
 					'saved'     => geoseo_t( 'common.saved' ),
 					'error'     => geoseo_t( 'common.error' ),
@@ -83,6 +106,32 @@ class GEOSEO_Admin {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Alt bilgi (1.1): YALNIZ eklentinin kendi ekranlarında sürüm + destek
+	 * forumu + puan linki. Yoast ve Rank Math aynı alanı kullanır; dırdır
+	 * değildir: bildirim kutusu açmaz, kapatılması gereken bir şey yoktur.
+	 * Mağazadaki yorumlar dağıtımın en büyük kaldıracıdır (2026-10-06 araştırması).
+	 */
+	public static function footer_text( $metin ) {
+		$ekran = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $ekran || false === strpos( (string) $ekran->id, 'geoseo' ) ) {
+			return $metin;
+		}
+		$forum = 'https://wordpress.org/support/plugin/turksem-geoseo/';
+		return esc_html( geoseo_t( 'footer.thanks', array( 'version' => GEOSEO_VERSION ) ) )
+			. ' <a href="' . esc_url( $forum . 'reviews/#new-post' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( geoseo_t( 'footer.rate' ) ) . ' &#9733;&#9733;&#9733;&#9733;&#9733;</a>'
+			. ' &middot; <a href="' . esc_url( $forum ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( geoseo_t( 'footer.support' ) ) . '</a>';
+	}
+
+	/** Eklenti ekranlarında gövde sınıfı: panelin açık gri kanvası (CSS: body.gs-ekran). */
+	public static function body_class( $siniflar ) {
+		$ekran = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( $ekran && false !== strpos( (string) $ekran->id, 'geoseo' ) ) {
+			$siniflar .= ' gs-ekran';
+		}
+		return $siniflar;
 	}
 
 	/** Etkinleştirme sonrası tek seferlik sihirbaz yönlendirmesi. */
@@ -110,6 +159,7 @@ class GEOSEO_Admin {
 				'botlar'    => GEOSEO_Bot_Logger::bot_summary( 30 ),
 				'sayfalar'  => GEOSEO_Bot_Logger::top_pages( 30 ),
 				'olaylar'   => GEOSEO_Annotations::all( 12 ),
+				'tur'       => self::tour_kind(),
 			)
 		);
 	}
@@ -127,6 +177,19 @@ class GEOSEO_Admin {
 				'susan'         => GEOSEO_Bot_Logger::silent_bots(),
 				'karsilastirma' => GEOSEO_Bot_Logger::ai_vs_search(),
 				'ugramamis'     => GEOSEO_Bot_Logger::never_crawled( 5 ),
+			)
+		);
+	}
+
+	/** Tarayıcılar (1.1): geniş kütük, izleme listesi, arama, 30 günlük döküm. */
+	public static function render_crawlers() {
+		self::view(
+			'page-crawlers',
+			array(
+				'kutuk'  => GEOSEO_Crawlers::kutuk(),
+				'ozet'   => GEOSEO_Crawlers::ozet( 30 ),
+				'ai'     => GEOSEO_Bot_Logger::bot_summary( 30 ),
+				'izleme' => GEOSEO_Crawlers::izleme(),
 			)
 		);
 	}
@@ -206,9 +269,64 @@ class GEOSEO_Admin {
 		}
 	}
 
+	/* ── İzleme listesi (1.1) ── */
+
+	public static function ajax_watch_add() {
+		self::guard();
+		$ad    = isset( $_POST['ad'] ) ? sanitize_text_field( wp_unslash( $_POST['ad'] ) ) : '';
+		$sonuc = GEOSEO_Crawlers::izlemeye_ekle( $ad );
+		if ( true === $sonuc ) {
+			wp_send_json_success( array( 'ok' => 1 ) );
+		}
+		$anahtar = array( 'invalid' => 'crawl.errInvalid', 'full' => 'crawl.errFull', 'dup' => 'crawl.errDup' );
+		wp_send_json_error( array( 'message' => geoseo_t( isset( $anahtar[ $sonuc ] ) ? $anahtar[ $sonuc ] : 'common.error' ) ), 400 );
+	}
+
+	public static function ajax_watch_remove() {
+		self::guard();
+		GEOSEO_Crawlers::izlemeden_cikar( isset( $_POST['ad'] ) ? sanitize_text_field( wp_unslash( $_POST['ad'] ) ) : '' );
+		wp_send_json_success( array( 'ok' => 1 ) );
+	}
+
+	/** Tek ad için erişim testi; yalnız izleme listesindeki adlar (keyfi istek yok). */
+	public static function ajax_watch_test() {
+		self::guard();
+		$ad   = isset( $_POST['ad'] ) ? sanitize_text_field( wp_unslash( $_POST['ad'] ) ) : '';
+		$var  = false;
+		foreach ( GEOSEO_Crawlers::izleme() as $b ) {
+			if ( 0 === strcasecmp( $b['ad'], $ad ) ) {
+				$var = $b['ad'];
+				break;
+			}
+		}
+		if ( false === $var ) {
+			wp_send_json_error( array( 'message' => geoseo_t( 'common.error' ) ), 400 );
+		}
+		$r = GEOSEO_Audit_Access::test_adi( $var );
+		if ( 'baseline_failed' === $r['status'] ) {
+			wp_send_json_success( array( 'ton' => 'warn', 'text' => geoseo_t( 'access.notTested', array( 'code' => (int) $r['baseline'] ) ) ) );
+		}
+		if ( 'ok' !== $r['status'] ) {
+			wp_send_json_success( array( 'ton' => 'warn', 'text' => geoseo_t( 'access.notTestedNet' ) ) );
+		}
+		$tonlar = array( 'ok' => 'ok', 'engelli' => 'fail', 'kisitli' => 'warn', 'farkli' => 'warn', 'kenar' => 'warn' );
+		$metin  = geoseo_t( 'access.state.' . $r['verdict'], array( 'edge' => (string) $r['edge'] ) );
+		if ( $r['http'] ) {
+			$metin .= ' (HTTP ' . (int) $r['http'] . ')';
+		}
+		wp_send_json_success( array( 'ton' => isset( $tonlar[ $r['verdict'] ] ) ? $tonlar[ $r['verdict'] ] : 'info', 'text' => $metin ) );
+	}
+
 	public static function ajax_audit_tick() {
 		self::guard();
-		wp_send_json_success( GEOSEO_Audit::tick() );
+		$d = GEOSEO_Audit::tick();
+		// Not snapshot'ta dil-bağımsız (TR kanonik) saklanır; istemciye ETKİN
+		// DİLDEKİ etiket gider. Eskiden ham değer gidiyordu ve İngilizce
+		// sihirbaz "ready: İyi" yazıyordu (2026-10-06 ilk açılış yürüyüşü).
+		if ( isset( $d['grade'] ) ) {
+			$d['grade'] = geoseo_grade_label( $d['grade'] );
+		}
+		wp_send_json_success( $d );
 	}
 
 	/** İçerik Zekası: tek yazıyı değerlendir (kullanıcının tıkıyla, toplu değil). */
@@ -258,7 +376,7 @@ class GEOSEO_Admin {
 
 	public static function ajax_save_settings() {
 		self::guard();
-		$izinli = array( 'bot_log', 'retention_days', 'sampling', 'referral_track', 'indexnow', 'schema', 'bridge', 'keep_data' );
+		$izinli = array( 'bot_log', 'retention_days', 'sampling', 'referral_track', 'indexnow', 'schema', 'bridge', 'keep_data', 'alert_email', 'digest' );
 		$degisim = array();
 		foreach ( $izinli as $k ) {
 			if ( isset( $_POST[ $k ] ) ) {
@@ -298,6 +416,13 @@ class GEOSEO_Admin {
 			: array();
 		GEOSEO_Settings::update( array( 'bot_rules' => $kurallar ) );
 		GEOSEO_Annotations::add( 'robotsUpdated', array( 'n' => (string) count( $kurallar ) ) );
+		wp_send_json_success( array( 'ok' => 1 ) );
+	}
+
+	/** Tur kendiliğinden açıldığı anda işaretlenir: bir kez gösterilir, "Turu başlat" ile yeniden açılır. */
+	public static function ajax_tour_seen() {
+		self::guard();
+		update_user_meta( get_current_user_id(), 'geoseo_tour_seen', self::TUR_SURUM );
 		wp_send_json_success( array( 'ok' => 1 ) );
 	}
 

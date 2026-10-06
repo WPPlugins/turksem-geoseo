@@ -33,6 +33,7 @@ $aciklama = array(
 $sira = array( 'arama', 'ai-arama', 'ai-egitim', 'ai-kullanici', 'jeton' );
 ?>
 <div class="wrap geoseo">
+	<?php geoseo_ui_header( 'geoseo-ai-access' ); ?>
 	<h1><?php echo esc_html( geoseo_t( 'ai.title' ) ); ?></h1>
 	<p class="gs-sub"><?php echo esc_html( geoseo_t( 'ai.sub' ) ); ?></p>
 

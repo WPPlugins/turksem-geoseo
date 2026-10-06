@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 /** @var array $ayar @var ?string $komsu */
 ?>
 <div class="wrap geoseo">
+	<?php geoseo_ui_header( 'geoseo-settings' ); ?>
 	<h1><?php echo esc_html( geoseo_t( 'set.title' ) ); ?></h1>
 
 	<form data-gs-settings>
@@ -62,13 +63,28 @@ defined( 'ABSPATH' ) || exit;
 			<div class="gs-card-body">
 				<p class="gs-sub"><?php echo esc_html( geoseo_t( 'bridge.sub' ) ); ?></p>
 				<p class="gs-note durust"><?php echo esc_html( geoseo_t( 'bridge.privacy' ) ); ?></p>
-				<?php if ( $ayar['bridge'] ) : ?>
-					<p><span class="gs-badge ok"><?php echo esc_html( geoseo_t( 'bridge.connected' ) ); ?></span></p>
-				<?php else : ?>
-					<p><a class="gs-btn birincil"
-						href="<?php echo esc_url( 'https://www.turksem.com/dash?kaynak=geoseo&site=' . rawurlencode( home_url( '/' ) ) ); ?>"
-						target="_blank" rel="noopener noreferrer"><?php echo esc_html( geoseo_t( 'bridge.connect' ) ); ?></a></p>
-				<?php endif; ?>
+				<?php
+				/* 1.0 burada bir "Bağlı" durumu gösteriyordu ama onu açan hiçbir
+				   kod yoktu ve panel adresteki site parametresini kullanmıyordu:
+				   var olmayan bir bağlantının vaadiydi. Kart artık yalnız davettir;
+				   sitenin adresi linke eklenmez (gizlilik cümlesi bunu söyler). */
+				?>
+				<p><a class="gs-btn birincil"
+					href="<?php echo esc_url( 'https://www.turksem.com/dash?kaynak=geoseo' ); ?>"
+					target="_blank" rel="noopener noreferrer"><?php echo esc_html( geoseo_t( 'bridge.connect' ) ); ?></a></p>
+			</div>
+		</div>
+
+		<div class="gs-card">
+			<div class="gs-card-head"><h2><?php echo esc_html( geoseo_t( 'set.emailTitle' ) ); ?></h2></div>
+			<div class="gs-card-body">
+				<?php $alici = GEOSEO_Mailer::recipient(); ?>
+				<p><label><input type="checkbox" name="alert_email" <?php checked( $ayar['alert_email'] ); ?>>
+					<?php echo esc_html( geoseo_t( 'set.alertEmail' ) ); ?></label><br>
+					<span class="gs-sub"><?php echo esc_html( geoseo_t( 'set.alertEmailSub', array( 'email' => $alici ) ) ); ?></span></p>
+				<p><label><input type="checkbox" name="digest" <?php checked( $ayar['digest'] ); ?>>
+					<?php echo esc_html( geoseo_t( 'set.digest' ) ); ?></label><br>
+					<span class="gs-sub"><?php echo esc_html( geoseo_t( 'set.digestSub', array( 'email' => $alici ) ) ); ?></span></p>
 			</div>
 		</div>
 
@@ -111,16 +127,16 @@ defined( 'ABSPATH' ) || exit;
 						<?php endforeach; ?>
 					</select></label></p>
 				<p><label><?php echo esc_html( geoseo_t( 'aiset.key' ) ); ?>
-					<input type="password" name="ai_key" value="" autocomplete="new-password" style="min-width:280px"></label>
+					<input type="password" name="ai_key" value="" autocomplete="new-password" class="gs-genis"></label>
 					<?php if ( '' !== (string) $ayar['ai_key'] ) : ?>
 						<span class="gs-sub"><?php echo esc_html( geoseo_t( 'aiset.keySaved' ) ); ?></span>
 					<?php endif; ?></p>
 				<p><label><?php echo esc_html( geoseo_t( 'aiset.model' ) ); ?>
 					<input type="text" name="ai_model" value="<?php echo esc_attr( (string) $ayar['ai_model'] ); ?>" placeholder="<?php echo esc_attr( isset( $saglayicilar[ $saglayici ]['model'] ) ? $saglayicilar[ $saglayici ]['model'] : '' ); ?>"></label></p>
 				<p><label><?php echo esc_html( geoseo_t( 'aiset.endpoint' ) ); ?>
-					<input type="url" name="ai_endpoint" value="<?php echo esc_attr( (string) $ayar['ai_endpoint'] ); ?>" placeholder="http://localhost:11434/v1" style="min-width:280px"></label></p>
+					<input type="url" name="ai_endpoint" value="<?php echo esc_attr( (string) $ayar['ai_endpoint'] ); ?>" placeholder="http://localhost:11434/v1" class="gs-genis"></label></p>
 				<p><label><?php echo esc_html( geoseo_t( 'aiset.limit' ) ); ?>
-					<input type="number" name="ai_monthly_limit" min="0" max="10000" value="<?php echo esc_attr( (string) $ayar['ai_monthly_limit'] ); ?>" style="width:90px"></label>
+					<input type="number" name="ai_monthly_limit" min="0" max="10000" value="<?php echo esc_attr( (string) $ayar['ai_monthly_limit'] ); ?>" class="gs-dar"></label>
 					<span class="gs-sub"><?php echo esc_html( geoseo_t( 'aiset.limitSub', array( 'n' => number_format_i18n( $kullanim['adet'] ) ) ) ); ?></span></p>
 				<p class="gs-note durust"><?php echo esc_html( geoseo_t( 'aiset.disclosure' ) ); ?></p>
 				<p><button type="submit" class="gs-btn birincil"><?php echo esc_html( geoseo_t( 'common.save' ) ); ?></button></p>
