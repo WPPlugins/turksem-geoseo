@@ -5,7 +5,12 @@
 // yalnız gerçek ön yüz sayfa yüklemelerinde koşar. Maliyet disiplini: bot
 // olmayan ziyaretçi TEK strtolower + kısa strpos döngüsüyle çıkar; tabloya
 // yalnız eşleşmede yazılır. IP HİÇBİR ZAMAN SAKLANMAZ (gizlilik duruşu,
-// readme'de beyan edilir); doğrulama ipucu UA'nın CRC32 özetidir.
+// readme'de beyan edilir); GEOSEO_Bot_Verifier adresi yalnız sınar, tabloya
+// hüküm girer (`verified`: 0 doğrulanamadı, 1 doğrulandı, 2 sahte).
+//
+// SAHTE ZİYARET HİÇBİR SAYIMA GİRMEZ: aşağıdaki bütün sorgular verified = 2
+// satırlarını dışarıda bırakır. Sahteler yalnız doğrulama tablosunda görünür
+// (GEOSEO_Bot_Verifier::ozet). Yeni sorgu eklerken bu süzgeç unutulmaz.
 defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- {$tablo} her sorguda table() çıktısıdır: $wpdb->prefix + sabit ad. Tablo adı placeholder olamaz; kullanıcı girdisi değildir.
 
@@ -262,9 +267,14 @@ class GEOSEO_Bot_Logger {
 			return; // ne bot ne referral: tek strtolower maliyetiyle çık
 		}
 
+		// Hüküm: referral bir insandır, sınanmaz.
+		list( $hukum, $bekleyen_ip ) = 'referral' === $kategori
+			? array( GEOSEO_Bot_Verifier::DOGRULANAMADI, '' )
+			: GEOSEO_Bot_Verifier::hemen( $bot );
+
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- kendi tablomuz, cache anlamsız.
-		$wpdb->insert(
+		$yazildi = $wpdb->insert(
 			self::table(),
 			array(
 				'hit_at'   => current_time( 'mysql', true ),
@@ -275,9 +285,13 @@ class GEOSEO_Bot_Logger {
 				'ua_hash'  => substr( sprintf( '%08x', crc32( $ua ) ), 0, 8 ),
 				// Botun GERÇEKTEN aldığı yanıt. 404 ise bu istek boşa gitti.
 				'status'   => is_404() ? 404 : 200,
+				'verified' => $hukum,
 			),
-			array( '%s', '%s', '%s', '%s', '%d', '%s', '%d' )
+			array( '%s', '%s', '%s', '%s', '%d', '%s', '%d', '%d' )
 		);
+		if ( $yazildi ) {
+			GEOSEO_Bot_Verifier::sirala( $wpdb->insert_id, $bot, $bekleyen_ip );
+		}
 	}
 
 	/**
@@ -309,7 +323,7 @@ class GEOSEO_Bot_Logger {
 			$wpdb->prepare(
 				"SELECT DATE(hit_at) AS gun, category, COUNT(*) AS adet
 				   FROM {$tablo}
-				  WHERE hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
+				  WHERE verified <> 2 AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				  GROUP BY DATE(hit_at), category
 				  ORDER BY gun ASC",
 				$gun
@@ -327,7 +341,7 @@ class GEOSEO_Bot_Logger {
 			$wpdb->prepare(
 				"SELECT bot, category, COUNT(*) AS adet, MAX(hit_at) AS son
 				   FROM {$tablo}
-				  WHERE hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
+				  WHERE verified <> 2 AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				  GROUP BY bot, category
 				  ORDER BY adet DESC",
 				$gun
@@ -345,7 +359,7 @@ class GEOSEO_Bot_Logger {
 			$wpdb->prepare(
 				"SELECT url, COUNT(*) AS adet
 				   FROM {$tablo}
-				  WHERE category <> 'referral'
+				  WHERE category <> 'referral' AND verified <> 2
 				    AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				  GROUP BY url ORDER BY adet DESC LIMIT %d",
 				$gun,
@@ -371,7 +385,7 @@ class GEOSEO_Bot_Logger {
 				"SELECT bot, category, COUNT(*) AS toplam,
 				        SUM(CASE WHEN status = 404 THEN 1 ELSE 0 END) AS bos
 				   FROM {$tablo}
-				  WHERE category <> 'referral'
+				  WHERE category <> 'referral' AND verified <> 2
 				    AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				  GROUP BY bot, category
 				 HAVING toplam >= 5
@@ -404,6 +418,7 @@ class GEOSEO_Bot_Logger {
 				    AND p.post_type IN ('post','page')
 				    AND p.post_date_gmt >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				    AND h.category IN ('ai-egitim','ai-arama','ai-kullanici')
+				    AND h.verified <> 2
 				    AND h.hit_at >= p.post_date_gmt
 				  GROUP BY p.ID",
 				$gun
@@ -420,6 +435,7 @@ class GEOSEO_Bot_Logger {
 				          SELECT 1 FROM {$tablo} h
 				           WHERE h.post_id = p.ID
 				             AND h.category IN ('ai-egitim','ai-arama','ai-kullanici')
+				             AND h.verified <> 2
 				        )",
 				$gun
 			)
@@ -449,7 +465,7 @@ class GEOSEO_Bot_Logger {
 			$wpdb->prepare(
 				"SELECT bot, MAX(hit_at) AS son, COUNT(*) AS onceki_adet
 				   FROM {$tablo}
-				  WHERE category <> 'referral'
+				  WHERE category <> 'referral' AND verified <> 2
 				    AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				  GROUP BY bot
 				 HAVING son < DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
@@ -473,7 +489,7 @@ class GEOSEO_Bot_Logger {
 				   SUM(CASE WHEN category IN ('ai-egitim','ai-arama','ai-kullanici') THEN 1 ELSE 0 END) AS ai,
 				   SUM(CASE WHEN category = 'arama' THEN 1 ELSE 0 END) AS arama
 				 FROM {$tablo}
-				WHERE hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)",
+				WHERE verified <> 2 AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)",
 				$gun
 			),
 			ARRAY_A
@@ -506,7 +522,7 @@ class GEOSEO_Bot_Logger {
 		global $wpdb;
 		$tablo = self::table();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- kendi tablomuz; sonuç option'a yazılıyor, eksik kalan taş için tek GROUP BY.
-		$satirlar = $wpdb->get_results( "SELECT category, MIN(hit_at) AS ilk FROM {$tablo} GROUP BY category", ARRAY_A );
+		$satirlar = $wpdb->get_results( "SELECT category, MIN(hit_at) AS ilk FROM {$tablo} WHERE verified <> 2 GROUP BY category", ARRAY_A );
 		$ilk      = array();
 		foreach ( (array) $satirlar as $s ) {
 			$ilk[ $s['category'] ] = strtotime( $s['ilk'] . ' UTC' );
@@ -548,7 +564,7 @@ class GEOSEO_Bot_Logger {
 		$kat = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT category, COUNT(*) AS adet FROM {$tablo}
-				  WHERE hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
+				  WHERE verified <> 2 AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				    AND hit_at <  DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				  GROUP BY category",
 				(int) $bas,
@@ -569,7 +585,7 @@ class GEOSEO_Bot_Logger {
 		$top = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT bot, COUNT(*) AS adet FROM {$tablo}
-				  WHERE category IN ('ai-egitim','ai-arama','ai-kullanici')
+				  WHERE category IN ('ai-egitim','ai-arama','ai-kullanici') AND verified <> 2
 				    AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				    AND hit_at <  DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				  GROUP BY bot ORDER BY adet DESC LIMIT 3",
@@ -583,7 +599,7 @@ class GEOSEO_Bot_Logger {
 		$sayfa = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(DISTINCT url) FROM {$tablo}
-				  WHERE category IN ('ai-egitim','ai-arama','ai-kullanici')
+				  WHERE category IN ('ai-egitim','ai-arama','ai-kullanici') AND verified <> 2
 				    AND hit_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)
 				    AND hit_at <  DATE_SUB(UTC_TIMESTAMP(), INTERVAL %d DAY)",
 				(int) $bas,
@@ -609,6 +625,7 @@ class GEOSEO_Bot_Logger {
 				          SELECT 1 FROM {$tablo} h
 				           WHERE h.post_id = p.ID
 				             AND h.category IN ('ai-egitim','ai-arama','ai-kullanici')
+				             AND h.verified <> 2
 				        )
 				  ORDER BY p.post_date_gmt DESC
 				  LIMIT %d",

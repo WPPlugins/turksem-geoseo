@@ -7,7 +7,7 @@
 defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals -- görünüm dosyası: GEOSEO_Admin::view() içinden method kapsamında include edilir, değişkenler global değildir.
 
-/** @var array $kutuk @var array $ozet @var array $ai @var array $izleme */
+/** @var array $kutuk @var array $ozet @var array $ai @var array $izleme @var array $dogrulama */
 
 $belgeli  = GEOSEO_Bot_Matrix::crawlers();
 $acik     = count( $kutuk['kayit'] );
@@ -108,6 +108,81 @@ $metin = array(
 			</div>
 		<?php endforeach; ?>
 	</div>
+
+	<section class="gs-card" id="gs-verify">
+		<div class="gs-card-head">
+			<div>
+				<h2><?php echo esc_html( geoseo_t( 'verify.title' ) ); ?></h2>
+				<p class="gs-sub"><?php echo esc_html( geoseo_t( 'verify.sub' ) ); ?></p>
+			</div>
+		</div>
+		<div class="gs-card-body">
+			<?php if ( ! $dogrulama['botlar'] ) : ?>
+				<p class="gs-meta-text"><?php echo esc_html( geoseo_t( 'verify.empty' ) ); ?></p>
+			<?php else : ?>
+				<?php // Üstteki KPI sırasına KONMAZ: o sayılar açık listeyi, bunlar yapay zeka ve arama botlarını sayar. ?>
+				<div class="gs-grid uc gs-row">
+					<?php foreach ( array( 'sahte' => 'verify.fake', 'gercek' => 'verify.real', 'belirsiz' => 'verify.unknown' ) as $h => $ad ) : ?>
+						<div class="gs-stat">
+							<span class="gs-label"><?php echo esc_html( geoseo_t( $ad ) ); ?></span>
+							<span class="gs-value"><?php echo esc_html( number_format_i18n( $dogrulama[ $h ] ) ); ?></span>
+						</div>
+					<?php endforeach; ?>
+				</div>
+				<table class="widefat striped gs-tablo">
+					<thead><tr>
+						<th><?php echo esc_html( geoseo_t( 'crawl.colCrawler' ) ); ?></th>
+						<th class="sayi"><?php echo esc_html( geoseo_t( 'verify.real' ) ); ?></th>
+						<th class="sayi"><?php echo esc_html( geoseo_t( 'verify.fake' ) ); ?></th>
+						<th class="sayi"><?php echo esc_html( geoseo_t( 'verify.unknown' ) ); ?></th>
+					</tr></thead>
+					<tbody>
+						<?php foreach ( $dogrulama['botlar'] as $d ) : ?>
+							<?php $ajan = GEOSEO_Bot_Matrix::get( $d['bot'] ); ?>
+							<tr>
+								<td><?php echo esc_html( $ajan ? $ajan['name'] : $d['bot'] ); ?></td>
+								<td class="sayi" data-label="<?php echo esc_attr( geoseo_t( 'verify.real' ) ); ?>"><?php echo esc_html( number_format_i18n( $d['gercek'] ) ); ?></td>
+								<td class="sayi" data-label="<?php echo esc_attr( geoseo_t( 'verify.fake' ) ); ?>">
+									<?php if ( $d['sahte'] ) : ?>
+										<span class="gs-badge fail"><?php echo esc_html( number_format_i18n( $d['sahte'] ) ); ?></span>
+									<?php else : ?>
+										0
+									<?php endif; ?>
+								</td>
+								<td class="sayi" data-label="<?php echo esc_attr( geoseo_t( 'verify.unknown' ) ); ?>"><?php echo esc_html( number_format_i18n( $d['belirsiz'] ) ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
+
+			<?php
+			// Belirsizliğin asıl sebebi önce söylenir: vekil sunucu varsa liste
+			// indirmek hiçbir şeyi değiştirmez, o ipucu gösterilmez.
+			$liste_bekleyen = false;
+			foreach ( $dogrulama['botlar'] as $d ) {
+				$liste_bekleyen = $liste_bekleyen || ( $d['belirsiz'] && GEOSEO_Bot_Verifier::liste_gerekir( $d['bot'] ) );
+			}
+			$listeler_acik = (bool) GEOSEO_Settings::get( 'verify_lists' );
+			?>
+			<?php if ( GEOSEO_Bot_Verifier::vekil_arkasinda() ) : ?>
+				<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'verify.proxy' ) ); ?></p>
+			<?php elseif ( $liste_bekleyen && ! $listeler_acik ) : ?>
+				<p class="gs-note"><?php echo esc_html( geoseo_t( 'verify.listsOff' ) ); ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=geoseo-settings#gs-verify-lists' ) ); ?>"><?php echo esc_html( geoseo_t( 'verify.listsLink' ) ); ?></a></p>
+			<?php elseif ( $listeler_acik && ! GEOSEO_Bot_Verifier::listeler_guncel() ) : ?>
+				<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'verify.listsStale' ) ); ?></p>
+			<?php endif; ?>
+
+			<?php if ( $dogrulama['botlar'] ) : ?>
+				<p class="gs-footnote"><?php echo esc_html( geoseo_t( 'verify.unknownWhy' ) ); ?></p>
+				<p class="gs-footnote">
+					<?php echo esc_html( geoseo_t( 'verify.excluded' ) ); ?>
+					<?php echo esc_html( $dogrulama['tam'] ? geoseo_t( 'crawl.last30' ) . '.' : geoseo_t( 'verify.since', array( 'date' => geoseo_tarih( $dogrulama['bas'], false ) ) ) ); ?>
+				</p>
+			<?php endif; ?>
+		</div>
+	</section>
 
 	<div class="gs-grid iki-bir gs-row">
 		<section class="gs-card" data-gs-watch>

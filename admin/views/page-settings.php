@@ -19,6 +19,9 @@ defined( 'ABSPATH' ) || exit;
 					<?php echo esc_html( geoseo_t( 'set.botLog' ) ); ?></label></p>
 				<p><label><input type="checkbox" name="referral_track" <?php checked( $ayar['referral_track'] ); ?>>
 					<?php echo esc_html( geoseo_t( 'dash.referralTitle' ) ); ?></label></p>
+				<p id="gs-verify-lists"><label><input type="checkbox" name="verify_lists" <?php checked( $ayar['verify_lists'] ); ?>>
+					<?php echo esc_html( geoseo_t( 'set.verifyLists' ) ); ?></label><br>
+					<span class="gs-sub"><?php echo esc_html( geoseo_t( 'set.verifyListsSub' ) ); ?></span></p>
 				<p><label><?php echo esc_html( geoseo_t( 'set.retention' ) ); ?>
 					<select name="retention_days">
 						<?php foreach ( array( 30, 60, 90 ) as $g ) : ?>
@@ -109,11 +112,18 @@ defined( 'ABSPATH' ) || exit;
 	$kullanim   = GEOSEO_AI_Client::usage();
 	$saglayici  = (string) $ayar['ai_provider'];
 	$saglayicilar = GEOSEO_AI_Client::providers();
+	$dogrudan   = $ai_bagli && 'wordpress' !== $saglayici;
+	$liste      = GEOSEO_AI_Client::models();
+	$secili     = (string) $ayar['ai_model'];
+	// Rozet anahtarın KAYITLI olduğunu değil çalıştığını söylemeli: liste ucu hata
+	// verdiyse basılmaz. Özel uçta liste ucu hiç olmayabilir; orada yalnız ret sayılır.
+	$rozet_var  = $ai_bagli && ! ( $dogrudan && $liste && '' !== $liste['err']
+		&& ( 'custom' !== $saglayici || preg_match( '~^HTTP 40[13]\b~', $liste['err'] ) ) );
 	?>
-	<form data-gs-ai-connect>
+	<form data-gs-ai-connect="<?php echo esc_attr( $saglayici ); ?>" id="gs-ai">
 		<div class="gs-card">
 			<div class="gs-card-head"><h2><?php echo esc_html( geoseo_t( 'aiset.title' ) ); ?></h2>
-				<?php if ( $ai_bagli ) : ?><span class="gs-badge ok"><?php echo esc_html( geoseo_t( 'bridge.connected' ) ); ?></span><?php endif; ?>
+				<?php if ( $rozet_var ) : ?><span class="gs-badge ok"><?php echo esc_html( geoseo_t( 'bridge.connected' ) ); ?></span><?php endif; ?>
 			</div>
 			<div class="gs-card-body">
 				<p class="gs-sub"><?php echo esc_html( geoseo_t( 'aiset.sub' ) ); ?></p>
@@ -126,15 +136,65 @@ defined( 'ABSPATH' ) || exit;
 							</option>
 						<?php endforeach; ?>
 					</select></label></p>
-				<p><label><?php echo esc_html( geoseo_t( 'aiset.key' ) ); ?>
+				<?php if ( isset( $saglayicilar['wordpress'] ) ) : ?>
+				<div data-gs-ai-alan="wordpress">
+					<p class="gs-note"><?php echo esc_html( geoseo_t( 'aiset.wpNote' ) ); ?></p>
+					<?php if ( ! GEOSEO_AI_Client::wp_hazir() ) : ?>
+						<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'aiset.wpMissing' ) ); ?></p>
+					<?php endif; ?>
+					<p><a class="gs-btn golge" href="<?php echo esc_url( admin_url( 'options-connectors.php' ) ); ?>"><?php echo esc_html( geoseo_t( 'aiset.wpLink' ) ); ?></a></p>
+				</div>
+				<?php endif; ?>
+				<p data-gs-ai-alan="custom"><label><?php echo esc_html( geoseo_t( 'aiset.endpoint' ) ); ?>
+					<input type="url" name="ai_endpoint" value="<?php echo esc_attr( (string) $ayar['ai_endpoint'] ); ?>" placeholder="http://localhost:11434/v1" class="gs-genis"></label></p>
+				<p data-gs-ai-alan="openai anthropic gemini custom"><label><?php echo esc_html( geoseo_t( 'aiset.key' ) ); ?>
 					<input type="password" name="ai_key" value="" autocomplete="new-password" class="gs-genis"></label>
 					<?php if ( '' !== (string) $ayar['ai_key'] ) : ?>
-						<span class="gs-sub"><?php echo esc_html( geoseo_t( 'aiset.keySaved' ) ); ?></span>
+						<span class="gs-sub" data-gs-ai-alan="<?php echo esc_attr( $saglayici ); ?>"><?php echo esc_html( geoseo_t( 'aiset.keySaved' ) ); ?></span>
 					<?php endif; ?></p>
-				<p><label><?php echo esc_html( geoseo_t( 'aiset.model' ) ); ?>
-					<input type="text" name="ai_model" value="<?php echo esc_attr( (string) $ayar['ai_model'] ); ?>" placeholder="<?php echo esc_attr( isset( $saglayicilar[ $saglayici ]['model'] ) ? $saglayicilar[ $saglayici ]['model'] : '' ); ?>"></label></p>
-				<p><label><?php echo esc_html( geoseo_t( 'aiset.endpoint' ) ); ?>
-					<input type="url" name="ai_endpoint" value="<?php echo esc_attr( (string) $ayar['ai_endpoint'] ); ?>" placeholder="http://localhost:11434/v1" class="gs-genis"></label></p>
+				<p class="gs-sub" data-gs-ai-yeni><?php echo esc_html( geoseo_t( 'aiset.modelAfterSave' ) ); ?></p>
+				<?php if ( $dogrudan ) : ?>
+				<div data-gs-ai-alan="<?php echo esc_attr( $saglayici ); ?>">
+					<p><label><?php echo esc_html( geoseo_t( 'aiset.model' ) ); ?>
+					<?php if ( $liste && $liste['models'] ) : ?>
+						<?php
+						$oneri    = $saglayicilar[ $saglayici ]['model'];
+						$bitisler = wp_list_pluck( $liste['models'], 'ends', 'id' );
+						$gecerli  = GEOSEO_AI_Client::model();
+						?>
+						<select name="ai_model">
+							<?php if ( '' !== $oneri && isset( $bitisler[ $oneri ] ) ) : ?>
+								<option value="" <?php selected( '', $secili ); ?>><?php echo esc_html( geoseo_t( 'aiset.modelSuggested', array( 'model' => $oneri ) ) ); ?></option>
+							<?php elseif ( '' === $secili ) : ?>
+								<option value="" selected><?php echo esc_html( geoseo_t( 'aiset.modelPick' ) ); ?></option>
+							<?php endif; ?>
+							<?php if ( '' !== $secili && ! isset( $bitisler[ $secili ] ) ) : ?>
+								<option value="<?php echo esc_attr( $secili ); ?>" selected><?php echo esc_html( geoseo_t( 'aiset.modelUnlisted', array( 'model' => $secili ) ) ); ?></option>
+							<?php endif; ?>
+							<?php foreach ( $bitisler as $kod => $bitis ) : ?>
+								<option value="<?php echo esc_attr( (string) $kod ); ?>" <?php selected( (string) $kod, $secili ); ?>>
+									<?php echo esc_html( $bitis ? geoseo_t( 'aiset.modelEnds', array( 'model' => $kod, 'tarih' => geoseo_tarih( $bitis, false ) ) ) : $kod ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select></label></p>
+						<?php if ( '' !== $secili && ! isset( $bitisler[ $secili ] ) ) : ?>
+							<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'aiset.modelGoneNote', array( 'model' => $secili ) ) ); ?></p>
+						<?php elseif ( '' !== $gecerli && ! empty( $bitisler[ $gecerli ] ) ) : ?>
+							<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'aiset.modelEndsNote', array( 'tarih' => geoseo_tarih( $bitisler[ $gecerli ], false ) ) ) ); ?></p>
+						<?php endif; ?>
+					<?php else : ?>
+						<input type="text" name="ai_model" value="<?php echo esc_attr( $secili ); ?>" placeholder="<?php echo esc_attr( $saglayicilar[ $saglayici ]['model'] ); ?>"></label>
+						<span class="gs-sub"><?php echo esc_html( geoseo_t( 'aiset.modelType' ) ); ?></span></p>
+					<?php endif; ?>
+					<?php if ( $liste && '' !== $liste['err'] ) : ?>
+						<p class="gs-note uyari"><?php echo esc_html( geoseo_t( 'aiset.modelErr', array( 'hata' => $liste['err'] ) ) ); ?></p>
+					<?php endif; ?>
+					<p><button type="submit" class="gs-btn golge" data-gs-ai-yenile><?php echo esc_html( $liste && $liste['models'] ? geoseo_t( 'aiset.modelRefresh' ) : geoseo_t( 'aiset.modelLoad' ) ); ?></button>
+					<?php if ( $liste && $liste['models'] ) : ?>
+						<span class="gs-sub"><?php echo esc_html( geoseo_t( 'aiset.modelListed', array( 'tarih' => geoseo_tarih( $liste['time'] ) ) ) ); ?></span>
+					<?php endif; ?></p>
+				</div>
+				<?php endif; ?>
 				<p><label><?php echo esc_html( geoseo_t( 'aiset.limit' ) ); ?>
 					<input type="number" name="ai_monthly_limit" min="0" max="10000" value="<?php echo esc_attr( (string) $ayar['ai_monthly_limit'] ); ?>" class="gs-dar"></label>
 					<span class="gs-sub"><?php echo esc_html( geoseo_t( 'aiset.limitSub', array( 'n' => number_format_i18n( $kullanim['adet'] ) ) ) ); ?></span></p>

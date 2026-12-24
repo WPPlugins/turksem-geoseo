@@ -253,7 +253,18 @@
 					dugme.removeAttribute("disabled");
 					var tur = j && j.data && j.data.kind ? j.data.kind : "provider";
 					var mesaj = ayar.copy.aiErr[tur] || ayar.copy.error;
-					if (durum) durum.textContent = mesaj.split("{hata}").join(j && j.data && j.data.message ? j.data.message : "");
+					if (!durum) return;
+					durum.textContent = metin(mesaj, {
+						hata: j && j.data && j.data.message ? j.data.message : "",
+						model: j && j.data && j.data.model ? j.data.model : ""
+					});
+					if (tur === "noKey" || tur === "limit" || tur === "noModel" || tur === "modelGone") {
+						var git = document.createElement("a");
+						git.href = ayar.settings;
+						git.textContent = ayar.copy.openSettings;
+						durum.appendChild(document.createTextNode(" "));
+						durum.appendChild(git);
+					}
 				}
 			);
 		});
@@ -262,12 +273,29 @@
 	/* ── Yapay zeka bağlantı formu: anahtar genel ayar akışından AYRI uca gider ── */
 	var aiForm = document.querySelector("[data-gs-ai-connect]");
 	if (aiForm) {
+		/* Yalnız seçili sağlayıcının alanları görünür. Model listesi KAYITLI
+		   sağlayıcınındır; başkası seçilince yerine "önce kaydedin" yazar. */
+		var aiSec = aiForm.querySelector("[name=ai_provider]");
+		var aiKayitli = aiForm.getAttribute("data-gs-ai-connect");
+		var aiGoster = function () {
+			aiForm.querySelectorAll("[data-gs-ai-alan]").forEach(function (b) {
+				b.style.display = b.getAttribute("data-gs-ai-alan").split(" ").indexOf(aiSec.value) > -1 ? "" : "none";
+			});
+			var modelVar = aiSec.value === aiKayitli && aiForm.querySelector("[name=ai_model]");
+			aiForm.querySelector("[data-gs-ai-yeni]").style.display =
+				modelVar || !aiSec.value || aiSec.value === "wordpress" ? "none" : "";
+		};
+		aiSec.addEventListener("change", aiGoster);
+		aiGoster();
 		aiForm.addEventListener("submit", function (e) {
 			e.preventDefault();
 			var veri = {};
 			aiForm.querySelectorAll("input, select").forEach(function (alan) {
-				if (alan.name) veri[alan.name] = alan.value;
+				if (!alan.name || (alan.name === "ai_model" && aiSec.value !== aiKayitli)) return;
+				veri[alan.name] = alan.value;
 			});
+			if (e.submitter && e.submitter.hasAttribute("data-gs-ai-yenile")) veri.ai_refresh = 1;
+			bildir(aiForm, ayar.copy.loading);
 			post("geoseo_ai_connect", veri, function () { window.location.reload(); }, function () { bildir(aiForm, ayar.copy.error, true); });
 		});
 	}

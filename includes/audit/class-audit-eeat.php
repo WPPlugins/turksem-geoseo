@@ -52,7 +52,7 @@ class GEOSEO_Audit_Eeat {
 		}
 
 		$ozet = self::icerik_ozeti( $yazi );
-		$hash = md5( wp_json_encode( $ozet ) );
+		$hash = self::ozet_hash( $ozet );
 
 		$eski = get_post_meta( $post_id, self::META, true );
 		if ( ! $zorla && is_array( $eski ) && isset( $eski['hash'] ) && $eski['hash'] === $hash ) {
@@ -81,6 +81,15 @@ class GEOSEO_Audit_Eeat {
 		GEOSEO_Annotations::add( 'aiReview', array( 'post' => (string) $post_id ) );
 
 		return array( 'ok' => true, 'cached' => false, 'verdict' => $kayit );
+	}
+
+	private static function ozet_hash( array $ozet ) {
+		return md5( wp_json_encode( $ozet ) );
+	}
+
+	/** Kayıtlı değerlendirme yazının BUGÜNKÜ hâline mi ait? */
+	public static function guncel_mi( $yazi, array $kanaat ) {
+		return isset( $kanaat['hash'] ) && self::ozet_hash( self::icerik_ozeti( $yazi ) ) === $kanaat['hash'];
 	}
 
 	/** Kayıtlı değerlendirme (varsa). */

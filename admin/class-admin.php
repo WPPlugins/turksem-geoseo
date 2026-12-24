@@ -90,18 +90,25 @@ class GEOSEO_Admin {
 			array(
 				'ajax'  => admin_url( 'admin-ajax.php' ),
 				'nonce' => wp_create_nonce( 'geoseo' ),
+				'settings' => admin_url( 'admin.php?page=geoseo-settings#gs-ai' ),
 				'copy'  => array(
 					'progress'  => geoseo_t( 'audit.progress' ),
 					'runContent' => geoseo_t( 'wiz2.runContent' ),
 					'mini'      => geoseo_t( 'wiz.miniScore' ),
 					'saved'     => geoseo_t( 'common.saved' ),
 					'error'     => geoseo_t( 'common.error' ),
+					'loading'   => geoseo_t( 'common.loading' ),
 					'analyzing' => geoseo_t( 'brain.analyzing' ),
+					'openSettings' => geoseo_t( 'brain.openSettings' ),
 					'aiErr'     => array(
-						'noKey'    => geoseo_t( 'brain.err.noKey' ),
-						'limit'    => geoseo_t( 'brain.err.limit' ),
-						'provider' => geoseo_t( 'brain.err.provider' ),
-						'parse'    => geoseo_t( 'brain.err.parse' ),
+						'noKey'       => geoseo_t( 'brain.err.noKey' ),
+						'limit'       => geoseo_t( 'brain.err.limit' ),
+						'noModel'     => geoseo_t( 'brain.err.noModel' ),
+						'modelGone'   => geoseo_t( 'brain.err.modelGone' ),
+						'wpModelGone' => geoseo_t( 'brain.err.wpModelGone' ),
+						'wpNoModel'   => geoseo_t( 'brain.err.wpNoModel' ),
+						'provider'    => geoseo_t( 'brain.err.provider' ),
+						'parse'       => geoseo_t( 'brain.err.parse' ),
 					),
 				),
 			)
@@ -177,6 +184,7 @@ class GEOSEO_Admin {
 				'susan'         => GEOSEO_Bot_Logger::silent_bots(),
 				'karsilastirma' => GEOSEO_Bot_Logger::ai_vs_search(),
 				'ugramamis'     => GEOSEO_Bot_Logger::never_crawled( 5 ),
+				'dogrulama'     => GEOSEO_Bot_Verifier::ozet( 30 ),
 			)
 		);
 	}
@@ -186,10 +194,11 @@ class GEOSEO_Admin {
 		self::view(
 			'page-crawlers',
 			array(
-				'kutuk'  => GEOSEO_Crawlers::kutuk(),
-				'ozet'   => GEOSEO_Crawlers::ozet( 30 ),
-				'ai'     => GEOSEO_Bot_Logger::bot_summary( 30 ),
-				'izleme' => GEOSEO_Crawlers::izleme(),
+				'kutuk'     => GEOSEO_Crawlers::kutuk(),
+				'ozet'      => GEOSEO_Crawlers::ozet( 30 ),
+				'ai'        => GEOSEO_Bot_Logger::bot_summary( 30 ),
+				'izleme'    => GEOSEO_Crawlers::izleme(),
+				'dogrulama' => GEOSEO_Bot_Verifier::ozet( 30 ),
 			)
 		);
 	}
@@ -340,6 +349,7 @@ class GEOSEO_Admin {
 				array(
 					'kind'    => isset( $r['errKind'] ) ? $r['errKind'] : 'provider',
 					'message' => isset( $r['err'] ) ? $r['err'] : '',
+					'model'   => isset( $r['model'] ) ? $r['model'] : '',
 				)
 			);
 		}
@@ -361,21 +371,25 @@ class GEOSEO_Admin {
 			}
 		}
 		$once = GEOSEO_Settings::all();
-		if ( isset( $degisim['ai_provider'], $degisim['ai_model'] )
-			&& $degisim['ai_provider'] !== $once['ai_provider'] && $degisim['ai_model'] === $once['ai_model'] ) {
+		if ( isset( $degisim['ai_provider'] ) && $degisim['ai_provider'] !== $once['ai_provider']
+			&& ( ! isset( $degisim['ai_model'] ) || $degisim['ai_model'] === $once['ai_model'] ) ) {
 			$degisim['ai_model'] = ''; // eski sağlayıcının model adı yenisinde yoktur
 		}
 		GEOSEO_Settings::update( $degisim );
 		$sonra = GEOSEO_Settings::all();
 
 		$ham = isset( $_POST['ai_key'] ) ? trim( (string) wp_unslash( $_POST['ai_key'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- anahtar olduğu gibi karartılır, sanitize bozar.
-		if ( '' === $sonra['ai_provider'] ) {
-			GEOSEO_AI_Client::store_key( '' ); // bağlantı kaldırıldı: anahtar da silinir
+		if ( in_array( $sonra['ai_provider'], array( '', 'wordpress' ), true ) ) {
+			GEOSEO_AI_Client::store_key( '' ); // bağlantı yok ya da WordPress'te: burada anahtar durmaz
 		} elseif ( '' !== $ham ) {
 			GEOSEO_AI_Client::store_key( $ham );
 		} elseif ( $sonra['ai_provider'] !== $once['ai_provider'] || $sonra['ai_endpoint'] !== $once['ai_endpoint'] ) {
 			// Anahtar bir sağlayıcıya aittir; hedef değişince eskisi yeni adrese gönderilmez.
 			GEOSEO_AI_Client::store_key( '' );
+		}
+		// Model listesi: yeni bağlantıda ya da kullanıcı isteyince, her kayıtta değil.
+		if ( ! empty( $_POST['ai_refresh'] ) || '' !== $ham || null === GEOSEO_AI_Client::models() ) {
+			GEOSEO_AI_Client::refresh_models();
 		}
 		if ( ! $eski_bagli && GEOSEO_AI_Client::connected() ) {
 			GEOSEO_Annotations::add( 'aiConnected' );
@@ -385,7 +399,7 @@ class GEOSEO_Admin {
 
 	public static function ajax_save_settings() {
 		self::guard();
-		$izinli = array( 'bot_log', 'retention_days', 'sampling', 'referral_track', 'indexnow', 'schema', 'bridge', 'keep_data', 'alert_email', 'digest' );
+		$izinli = array( 'bot_log', 'retention_days', 'sampling', 'referral_track', 'indexnow', 'schema', 'bridge', 'keep_data', 'alert_email', 'digest', 'verify_lists' );
 		$degisim = array();
 		foreach ( $izinli as $k ) {
 			if ( isset( $_POST[ $k ] ) ) {
@@ -394,6 +408,7 @@ class GEOSEO_Admin {
 		}
 		$eski = GEOSEO_Settings::all();
 		GEOSEO_Settings::update( $degisim );
+		GEOSEO_Cron::schedule_ranges(); // liste indirme görevi ayarla birlikte kurulur ya da kalkar
 		// Değişiklik günlüğü: kapalıdan açığa geçen etki anahtarları işaretlenir.
 		$olaylar = array( 'indexnow' => 'indexnowOn', 'schema' => 'schemaOn', 'bot_log' => 'botLogOn' );
 		foreach ( $olaylar as $anahtar => $olay ) {

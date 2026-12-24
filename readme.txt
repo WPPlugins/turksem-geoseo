@@ -4,7 +4,7 @@ Tags: ai bots, gptbot, ai crawler, llms-txt, robots-txt
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,12 +23,13 @@ It closes the loop: **measure** how search and AI crawlers really use your site,
 * AI bot activity log built on a registry of **39 agents, every one of them documented by its own vendor**, with the source link shown next to each. We do not pad the list with user agents that do not exist, and the two permission tokens that never crawl (Google-Extended, Applebot-Extended) are labeled as exactly that.
 * **1,500 known crawlers.** Beyond the AI agents, the Crawlers page recognizes SEO tools, search engines, uptime monitors, feed readers and scripts, and shows which of them visited in the last 30 days. Those visits are kept as one row per crawler per day, so a busy SEO tool cannot bloat your database.
 * **Watch your own bot.** Add any crawler by name, for example your own company's, and the plugin records its visits from that moment on and tests whether it can read your site. Raw user agents are never stored, so it cannot report visits from before you added the name, and the screen says so.
+* **Fake bot detection.** Any script can call itself GPTBot. The plugin checks where each AI and search bot visit came from, using the method the bot's owner publishes (reverse DNS or an address list), and marks it verified, fake or can't tell. Fakes are kept out of every other number. When the answer is uncertain, for example behind a CDN, it says so instead of guessing.
 * Access diagnosis: we fetch your own page as GPTBot, ClaudeBot, PerplexityBot and Googlebot and compare the answers. If a security plugin or a server rule quietly returns 403 or 429 to a crawler, your bot dashboard stays empty and nothing in robots.txt explains why. This test finds it.
 * Raw HTML visibility: none of the major AI crawlers run JavaScript. We look for your posts' own sentences in the raw HTML and report what percentage survives, page by page.
 * Crawl waste: how many of an agent's requests hit dead URLs. Measurements put AI crawlers around a third, against roughly a tenth for Googlebot.
 * Time to first crawl after publishing, agents that used to visit and went quiet, and published pages no AI agent has ever fetched.
 * Visitors arriving from AI services, caught both by referrer and by the address tag, because AI apps routinely strip the referrer.
-* Privacy first: **no IP addresses are ever stored.** Only the agent name, category, page, HTTP status, and a one-way hash of the user agent.
+* Privacy first: **no IP addresses are ever stored.** Only the agent name, category, page, HTTP status, the verification result, and a one-way hash of the user agent.
 
 = Audit =
 
@@ -43,10 +44,12 @@ It closes the loop: **measure** how search and AI crawlers really use your site,
 * IndexNow: ping search engines automatically when you publish or update content.
 * Complementary schema: if no other SEO plugin outputs structured data, GEO SEO emits clean Organization, WebSite, and Article JSON-LD. If Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, Slim SEO, SureRank, SmartCrawl, or Squirrly is active, GEO SEO's schema switches itself off: no duplicate markup, no meta box wars.
 
-= Content Intelligence: your AI, your key =
+= Content Intelligence: your AI, your account =
 
-* Connect your own AI key (OpenAI, Anthropic, Google Gemini, or any OpenAI-compatible endpoint, including a local model) and have your posts reviewed through an E-E-A-T lens: signs of first-hand experience, depth of expertise, author identity, sourcing, freshness, answer clarity, originality, trust signals. Each finding comes with a concrete fix you can apply the same day.
-* Why bring-your-own-key: with your own key this kind of review typically costs a few dollars a month, your content goes only to the provider you picked, and we are entirely out of the loop. There is no middleman account, no markup, and no subscription.
+* On WordPress 7.0 and later, use the AI provider your site already has under Settings > Connectors: no key in this plugin, and WordPress picks the model. On any version you can connect OpenAI, Anthropic, Google Gemini or an OpenAI-compatible endpoint, including a local model, with your own key.
+* The list of models comes from your provider, so you choose from what it offers today. If a model is about to shut down and the provider announces the date, Settings shows it. If a model is already gone, the plugin says so and tells you where to pick another.
+* Have your posts reviewed through an E-E-A-T lens: signs of first-hand experience, depth of expertise, author identity, sourcing, freshness, answer clarity, originality, trust signals. Each finding comes with a concrete fix you can apply the same day.
+* Why your own account: this kind of review typically costs a few dollars a month, your content goes only to the provider you picked, and we are entirely out of the loop. There is no middleman account, no markup, and no subscription.
 * Cost discipline built in: reviews run one post at a time on your click (never in bulk, never in the background), results are cached until the post changes, and a monthly cap that you control protects your bill.
 * Honest framing, stated in the UI: these reviews are interpretation, not measurement. Two runs on the same post can differ. Our measured numbers stay on the evidence pages; the AI's judgment stays on this one.
 
@@ -76,13 +79,24 @@ It closes the loop: **measure** how search and AI crawlers really use your site,
 
 == External services ==
 
-GEO SEO makes **no** external requests by default. Three optional features talk to outside services, all off until you enable them:
+GEO SEO makes **no** external requests by default. Four optional features involve outside services, and nothing is sent to them until you act:
 
 1. **IndexNow** (setting: IndexNow ping). When you publish or update a post, the plugin sends the post URL, your site host, and your IndexNow key to `api.indexnow.org` so participating search engines can fetch the change faster. No personal data is included. Service by Microsoft; see the [IndexNow terms](https://www.indexnow.org/terms) and [Microsoft privacy statement](https://privacy.microsoft.com/privacystatement).
-2. **Content Intelligence** (bring your own key). If you connect your own AI provider key, the plugin sends the content of a post to that provider **at the moment you click "Review this post"**, together with the article's title, author name, and dates, and shows you the provider's E-E-A-T style review. You choose the provider (OpenAI, Anthropic, Google Gemini, or any OpenAI-compatible endpoint, including a model running on your own machine), the key is yours, it is stored only on your server, and the cost stays on your own account. Nothing is ever sent while the feature is off, and there are no scheduled or background submissions. Depending on your choice, see the [OpenAI terms of use](https://openai.com/policies/terms-of-use) and [privacy policy](https://openai.com/policies/privacy-policy), the [Anthropic commercial terms](https://www.anthropic.com/legal/commercial-terms) and [privacy policy](https://www.anthropic.com/legal/privacy), or the [Gemini API terms](https://ai.google.dev/gemini-api/terms) and [Google privacy policy](https://policies.google.com/privacy).
-3. **Turk SEM panel** (plain link). The settings page contains a link to [turksem.com](https://www.turksem.com/en), the monitoring panel run by the plugin author. The link only opens the site in a new tab: the plugin sends nothing to turksem.com, and no account is required to use this plugin. If you choose to create an account there, see the [Turk SEM privacy policy](https://www.turksem.com/en/privacy-policy).
+2. **Content Intelligence** (setting: AI connection). When you click "Review this post", the plugin sends that post's text, headings, title, author name, dates and number of outbound links to the AI provider you connected, and shows you the provider's E-E-A-T style review. Nothing is sent while no provider is connected, and there are no scheduled or background submissions. The cost stays on your own account. There are two ways to connect:
+   * **WordPress AI** (WordPress 7.0 and later). The review goes through the WordPress AI Client to a provider you set up under Settings > Connectors. WordPress and that provider's plugin hold the key, choose the model and make the request; this plugin stores no key. The terms and privacy policy of that provider apply.
+   * **A direct connection** to OpenAI (`api.openai.com`), Anthropic (`api.anthropic.com`), Google Gemini (`generativelanguage.googleapis.com`) or an OpenAI-compatible endpoint whose address you enter, including a model running on your own machine. Your key is stored only on your server. The plugin also asks the same provider for its list of models: when you connect it, when you refresh the list, and when a review fails because the model is gone. That request carries your key and no content.
 
-The AI bot log and the audit run locally. The audit's checks for robots.txt, llms.txt, schema, crawler access and raw HTML visibility all use loopback requests to **your own site only**, sent from your own server.
+   Depending on your choice, see the [OpenAI terms of use](https://openai.com/policies/terms-of-use) and [privacy policy](https://openai.com/policies/privacy-policy), the [Anthropic commercial terms](https://www.anthropic.com/legal/commercial-terms) and [privacy policy](https://www.anthropic.com/legal/privacy), or the [Gemini API terms](https://ai.google.dev/gemini-api/terms) and [Google privacy policy](https://policies.google.com/privacy).
+3. **Bot address lists** (setting: Download bot address lists every day). Some companies identify their bots only through a published list of IP addresses. The plugin ships with a copy of those lists. If you turn this setting on, your server downloads fresh copies once a day so the plugin can also tell when one of these bots is faked. Each download is a plain request for a public file. It carries the plugin's name and version, but not your site's address, your visitors' IP addresses or any other data about them. As with any request, the company sees your server's IP address. Turning the setting off stops the downloads and deletes the lists. The files come from:
+   * OpenAI (`openai.com`): [terms](https://openai.com/policies/terms-of-use), [privacy](https://openai.com/policies/privacy-policy)
+   * Anthropic (`claude.com`): [terms](https://www.anthropic.com/legal/consumer-terms), [privacy](https://www.anthropic.com/legal/privacy)
+   * Perplexity (`www.perplexity.ai`): [terms](https://www.perplexity.ai/hub/legal/terms-of-service), [privacy](https://www.perplexity.ai/hub/legal/privacy-policy)
+   * Amazon (`amzndevresources.com`): [terms](https://www.amazon.com/gp/help/customer/display.html?nodeId=508088), [privacy](https://www.amazon.com/privacy)
+   * DuckDuckGo (`duckduckgo.com`): [terms](https://duckduckgo.com/terms), [privacy](https://duckduckgo.com/privacy)
+   * Mistral AI (`mistral.ai`): [terms](https://legal.mistral.ai/terms), [privacy](https://legal.mistral.ai/terms/privacy-policy)
+4. **Turk SEM panel** (plain link). The settings page contains a link to [turksem.com](https://www.turksem.com/en), the monitoring panel run by the plugin author. The link only opens the site in a new tab: the plugin sends nothing to turksem.com, and no account is required to use this plugin. If you choose to create an account there, see the [Turk SEM privacy policy](https://www.turksem.com/en/privacy-policy).
+
+The AI bot log and the audit run locally. To verify bots that support it, such as Googlebot and Bingbot, your server looks up the visiting address through its own DNS resolver, the same one it uses for everything else. That happens after the page has been sent, and the address is not stored. The audit's checks for robots.txt, llms.txt, schema, crawler access and raw HTML visibility all use loopback requests to **your own site only**, sent from your own server.
 
 One honest limit of that design, also stated in the plugin: whether that request passes through a CDN or firewall service in front of your site depends on how your domain resolves from your own server. When the answer comes back through a service it recognizes (Cloudflare, Sucuri, Imperva, Akamai, Fastly or Bunny CDN) and that service stops the test request, the plugin says so and does not count it as proof: those services recognize genuine crawlers by their network, and the test request comes from your server instead.
 
@@ -116,11 +130,19 @@ Yes, in one click, with a grader that scores the result. It also tells you plain
 
 = Does it slow my site down? =
 
-Each front-end page view runs one early check on `template_redirect`. For a regular visitor that is a single precompiled pattern match, measured at about 10 microseconds. A database write happens only when a known crawler matches: one row for an AI agent, one daily counter update for any other crawler. On very busy sites you can sample (log 1 in 5 or 1 in 10 requests). The audit runs in the admin, in batches.
+Each front-end page view runs one early check on `template_redirect`. For a regular visitor that is a single precompiled pattern match, measured at about 10 microseconds. A database write happens only when a known crawler matches: one row for an AI agent, one daily counter update for any other crawler. On very busy sites you can sample (log 1 in 5 or 1 in 10 requests). Checking whether a bot is real does not hold up the page: the address list is compared in memory, and a DNS lookup, when one is needed, runs after the page has been sent and is remembered for the rest of the day. The audit runs in the admin, in batches.
 
 = Where is my visitors' personal data stored? =
 
-It is not. The AI bot log stores the bot name, page URL, timestamp, and a short one-way hash of the user agent string. For other crawlers, only the crawler's name, its category, the day and the visit counts are kept. IP addresses are never written to the database.
+It is not. The AI bot log stores the bot name, page URL, timestamp, the verification result, and a short one-way hash of the user agent string. For other crawlers, only the crawler's name, its category, the day and the visit counts are kept. IP addresses are never written to the database. To avoid repeating a DNS lookup, the plugin keeps a short scrambled code for up to a day. Hundreds of addresses share each code, so it cannot be turned back into one.
+
+= How does it know a bot is fake? =
+
+It uses the method each bot's owner publishes. For Googlebot, Bingbot, Applebot, CCBot, YouBot and YandexBot that is a reverse DNS lookup confirmed by a forward lookup. OpenAI, Anthropic, Perplexity, Amazon, DuckDuckGo and Mistral publish address lists instead. A copy of those lists ships with the plugin, so real visits are recognized right away. Calling a visit fake needs a current list, which is why there is a setting that downloads them daily. It is off by default.
+
+= Why do some visits say "Can't tell"? =
+
+Because we would rather say that than accuse a real bot. It happens when the owner publishes no way to check (Meta and ByteDance, for example), when the address is not on the list that came with the plugin, when the DNS lookup gets no answer, and when your site sits behind a CDN or proxy, since the plugin then sees that service's address instead of the visitor's.
 
 = Which crawlers does it recognize? =
 
@@ -154,6 +176,16 @@ For bugs, use the support forum here on WordPress.org, so the answer helps the n
 
 == Changelog ==
 
+= 1.2.0 =
+* New: fake bot detection. Visits from AI and search bots are marked verified, fake or can't tell, using the method each bot's owner publishes. See the results on the Crawlers and AI Visibility pages.
+* New: optional daily download of the address lists that OpenAI, Anthropic, Perplexity, Amazon, DuckDuckGo and Mistral publish, so fakes of their bots are caught too. Off by default.
+* New: WordPress AI. On WordPress 7.0 and later, content reviews can use the AI provider your site has under Settings > Connectors. You enter no key in the plugin, and WordPress picks the model.
+* New: with a direct connection, you choose the model from a list that comes from your provider. When that list includes a shutdown date, it shows next to the model.
+* Improved: visits known to be fake no longer count in the dashboard, the crawl waste rate, the milestones or the weekly email.
+* Improved: when a review fails because the model is gone, the screen says so and tells you what to do next. Before, it showed only the provider's error.
+* Fixed: the review screen claimed a post had not changed even after you edited it. It now tells you when a review is out of date.
+* Fixed: the Connected badge no longer shows up when your provider rejects the key.
+
 = 1.1.1 =
 * New: visits to your llms.txt now appear in the log, so you can see which bots read the file.
 * New: visitors from Grok, DeepSeek, Mistral, Meta AI, You.com and Phind are counted. Each AI service now has one name in the log.
@@ -184,6 +216,9 @@ For bugs, use the support forum here on WordPress.org, so the answer helps the n
 * First release: AI bot logging across a 39-agent vendor-documented registry, crawler access diagnosis, raw HTML visibility measurement, crawl waste, time to first crawl, silent-agent detection, AI referral tracking with address-tag fallback, site audit with 90+ checks, AI access matrix, llms.txt generator and grader, IndexNow, complementary schema, change annotations, audit history, setup wizard.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Shows which AI and search bot visits are real and which are fake; earlier visits are not checked. Content reviews can use the AI provider your WordPress 7.0+ site already has. Your AI connection, key and settings stay.
 
 = 1.1.1 =
 Content reviews work again: OpenAI retired the old default model in December 2026. Also fixes non-Latin page addresses in the log and in llms.txt, and the orphan page count.

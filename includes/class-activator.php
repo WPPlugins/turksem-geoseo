@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 class GEOSEO_Activator {
 
 	/** Tablo şeması sürümü — kolon eklendikçe artar. */
-	const DB_VERSION = 5; // 3: 1.0'ın sahte test satırları temizlenir; 4: tarayıcı günlük özet tablosu; 5: post_id anahtarı, autoload, AI servis adları
+	const DB_VERSION = 6; // 3: 1.0'ın sahte test satırları temizlenir; 4: tarayıcı günlük özet tablosu; 5: post_id anahtarı, autoload, AI servis adları; 6: bot doğrulama başlangıcı
 	const DB_OPTION  = 'geoseo_db_version';
 
 	public static function activate() {
@@ -55,6 +55,9 @@ class GEOSEO_Activator {
 		// olmayan ya da autoload'suz seçenek her sayfada ayrı bir sorgudur.
 		add_option( 'geoseo_flush_needed', 0, '', true );
 		add_option( 'geoseo_watch_bots', array(), '', true );
+		// Bot doğrulamanın başladığı an. Daha eski satırlar hiç sınanmadı;
+		// ekran onları "doğrulanamadı" diye saymasın diye özet buradan başlar.
+		add_option( GEOSEO_Bot_Verifier::BASLANGIC, time(), '', false );
 		if ( $eski > 0 && $eski < 5 ) {
 			self::autoload_ac( GEOSEO_Settings::OPTION );
 			self::autoload_ac( self::DB_OPTION );
@@ -92,8 +95,9 @@ class GEOSEO_Activator {
 
 		$tablo   = $wpdb->prefix . 'geoseo_bot_hits';
 		$charset = $wpdb->get_charset_collate();
-		// IP KOLONU BİLEREK YOK: gizlilik duruşu (readme'de beyan). `verified`
-		// hep 0; yayımlanmış IP aralıklarıyla doğrulama sonraki sürümün işi.
+		// IP KOLONU BİLEREK YOK: gizlilik duruşu (readme'de beyan). `verified`:
+		// 0 doğrulanamadı, 1 doğrulandı, 2 sahte (GEOSEO_Bot_Verifier). Yalnız
+		// hüküm yazılır; hükmün dayandığı adres yazılmaz.
 		// `status`: sunucunun BOTA döndürdüğü HTTP kodu. Ölçüm der ki AI
 		// tarayıcıları bütçelerinin üçte birini 404'e harcıyor (Googlebot'ta
 		// bu oran %8); bu kolon olmadan "tarama israfı" ölçülemez.

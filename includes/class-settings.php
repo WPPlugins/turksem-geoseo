@@ -14,6 +14,10 @@ class GEOSEO_Settings {
 			'retention_days' => 90,     // 30 | 60 | 90
 			'sampling'       => 1,      // 1/N örnekleme (1 = hepsi)
 			'referral_track' => 1,      // AI kaynaklı ziyaretçi sayımı
+			/* Bot doğrulama her zaman çalışır (paketteki liste + ters DNS). Bu
+			   anahtar yalnız sağlayıcıların listelerini GÜNLÜK ÇEKER: dış istek
+			   olduğu için varsayılan kapalı. */
+			'verify_lists'   => 0,
 			'indexnow'       => 0,      // sihirbazda tek tıkla açılır
 			'indexnow_key'   => '',     // activation'da üretilir
 			'schema'         => 1,      // tamamlayıcı şema (çakışmada kendini kapatır)
@@ -29,9 +33,9 @@ class GEOSEO_Settings {
 			'digest'         => 0,      // haftalık özet
 			/* İçerik Zekası (BYOK): kullanıcı KENDİ yapay zeka anahtarını
 			   bağlar. Varsayılan boş = özellik kapalı, hiçbir şey gönderilmez. */
-			'ai_provider'    => '',     // '' | openai | anthropic | gemini | custom
+			'ai_provider'    => '',     // '' | wordpress (WP 7.0+) | openai | anthropic | gemini | custom
 			'ai_key'         => '',     // karartılmış (GEOSEO_AI_Client::store_key yazar)
-			'ai_model'       => '',     // boşsa sağlayıcının varsayılanı
+			'ai_model'       => '',     // boşsa listedeki öneri (GEOSEO_AI_Client::model)
 			'ai_endpoint'    => '',     // yalnız custom: OpenAI-uyumlu kök adres
 			'ai_monthly_limit' => 100,  // kullanıcının faturasını koruyan tavan
 		);
@@ -73,6 +77,7 @@ class GEOSEO_Settings {
 			switch ( $k ) {
 				case 'bot_log':
 				case 'referral_track':
+				case 'verify_lists':
 				case 'indexnow':
 				case 'schema':
 				case 'llms_published':
@@ -90,7 +95,7 @@ class GEOSEO_Settings {
 					$out[ $k ] = max( 1, min( 100, (int) $v ) );
 					break;
 				case 'ai_provider':
-					$out[ $k ] = in_array( $v, array( '', 'openai', 'anthropic', 'gemini', 'custom' ), true ) ? $v : '';
+					$out[ $k ] = is_string( $v ) && isset( GEOSEO_AI_Client::providers()[ $v ] ) ? $v : '';
 					break;
 				case 'ai_key':
 					// Karartılmış değer olduğu gibi saklanır (store_key üretir).

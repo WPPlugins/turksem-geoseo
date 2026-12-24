@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals -- görünüm dosyası: GEOSEO_Admin::view() içinden method kapsamında include edilir, değişkenler global değildir.
 
 
-/** @var array $snapshot @var array $ilk @var array $susan @var array $karsilastirma @var array $ugramamis */
+/** @var array $snapshot @var array $ilk @var array $susan @var array $karsilastirma @var array $ugramamis @var array $dogrulama */
 
 $erisim = GEOSEO_Watch::latest_access( $snapshot ); // denetim ya da günlük bekçi, hangisi yeniyse
 $render = isset( $snapshot['render'] ) ? $snapshot['render'] : array();
@@ -90,6 +90,26 @@ $rozet = array( 'ok' => 'ok', 'engelli' => 'fail', 'kisitli' => 'warn', 'farkli'
 					?>
 				</p>
 			<?php endif; ?>
+		</div>
+	</div>
+
+	<!-- 1b) SAHTE BOTLAR: aşağıdaki israf, süre ve karşılaştırma sayıları bunları içermez -->
+	<div class="gs-card">
+		<div class="gs-card-head"><h2><?php echo esc_html( geoseo_t( 'verify.geoTitle' ) ); ?></h2></div>
+		<div class="gs-card-body">
+			<p class="gs-sub"><?php echo esc_html( geoseo_t( 'verify.geoSub' ) ); ?></p>
+			<div class="gs-grid uc">
+				<?php foreach ( array( 'sahte' => 'verify.fake', 'gercek' => 'verify.real', 'belirsiz' => 'verify.unknown' ) as $h => $ad ) : ?>
+					<div class="gs-stat">
+						<span class="gs-label"><?php echo esc_html( geoseo_t( $ad ) ); ?></span>
+						<span class="gs-value"><?php echo esc_html( number_format_i18n( $dogrulama[ $h ] ) ); ?></span>
+					</div>
+				<?php endforeach; ?>
+			</div>
+			<p class="gs-footnote">
+				<?php echo esc_html( $dogrulama['tam'] ? geoseo_t( 'crawl.last30' ) . '.' : geoseo_t( 'verify.since', array( 'date' => geoseo_tarih( $dogrulama['bas'], false ) ) ) ); ?>
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=geoseo-crawlers#gs-verify' ) ); ?>"><?php echo esc_html( geoseo_t( 'verify.geoLink' ) ); ?></a>
+			</p>
 		</div>
 	</div>
 

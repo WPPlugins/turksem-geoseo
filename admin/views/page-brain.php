@@ -52,7 +52,7 @@ $dil_bicim = get_option( 'date_format' );
 			</div>
 			<div class="gs-card-body" data-gs-brain-sonuc>
 				<?php if ( $kanaat ) : ?>
-					<p class="gs-sub"><?php echo esc_html( geoseo_t( 'brain.cached', array( 'tarih' => wp_date( $dil_bicim, $kanaat['time'] ) ) ) ); ?></p>
+					<p class="gs-sub"><?php echo esc_html( geoseo_t( GEOSEO_Audit_Eeat::guncel_mi( $yazi, $kanaat ) ? 'brain.cached' : 'brain.stale', array( 'tarih' => wp_date( $dil_bicim, $kanaat['time'] ) ) ) ); ?></p>
 					<p><strong><?php echo esc_html( geoseo_t( 'brain.summary' ) ); ?>:</strong>
 						<?php echo esc_html( $kanaat['summary'] ); ?></p>
 					<?php foreach ( $kanaat['criteria'] as $anahtar => $k ) : ?>

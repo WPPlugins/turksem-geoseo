@@ -20,8 +20,11 @@ function geoseo_uninstall_site() {
 	wp_clear_scheduled_hook( 'geoseo_weekly_audit' );
 	wp_clear_scheduled_hook( 'geoseo_daily_watch' );
 	wp_clear_scheduled_hook( 'geoseo_weekly_digest' );
+	wp_clear_scheduled_hook( 'geoseo_daily_ranges' );
 	delete_transient( 'geoseo_wizard_redirect' );
 	delete_transient( 'geoseo_audit_progress' );
+	delete_transient( 'geoseo_verdicts' );
+	delete_option( 'geoseo_bot_ranges' ); // yeniden çekilebilen liste, kullanıcının verisi değil
 	// IndexNow debounce kilitleri (geoseo_inping_{id}) — desenle temizlik.
 	$wpdb->query(
 		"DELETE FROM {$wpdb->options}
@@ -52,6 +55,7 @@ function geoseo_uninstall_site() {
 		'geoseo_flush_needed',
 		'geoseo_db_version',
 		'geoseo_ai_usage',
+		'geoseo_ai_models',
 		'geoseo_installed_at',
 		'geoseo_milestones',
 		'geoseo_first_check',
@@ -59,6 +63,7 @@ function geoseo_uninstall_site() {
 		'geoseo_access_alert',
 		'geoseo_watch_bots',
 		'geoseo_whats_new',
+		'geoseo_verify_since',
 	) as $secenek ) {
 		delete_option( $secenek );
 	}

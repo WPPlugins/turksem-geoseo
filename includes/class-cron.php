@@ -11,6 +11,8 @@ class GEOSEO_Cron {
 	const WATCH = 'geoseo_daily_watch';   // 1.1b erişim bekçisi
 	const DIGEST = 'geoseo_weekly_digest'; // 1.1b haftalık özet (ayar kapalıysa susar)
 
+	const RANGES = 'geoseo_daily_ranges';  // 1.2 bot IP listeleri (yalnız ayar açıkken)
+
 	public static function schedule() {
 		if ( ! wp_next_scheduled( self::PRUNE ) ) {
 			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', self::PRUNE );
@@ -24,6 +26,20 @@ class GEOSEO_Cron {
 		if ( ! wp_next_scheduled( self::DIGEST ) ) {
 			wp_schedule_event( time() + WEEK_IN_SECONDS, 'weekly', self::DIGEST );
 		}
+		self::schedule_ranges();
+	}
+
+	/** Liste tazeleme görevi ayarı izler: açılınca hemen kurulur, kapanınca listeyle birlikte gider. */
+	public static function schedule_ranges() {
+		$kurulu = wp_next_scheduled( self::RANGES );
+		if ( GEOSEO_Settings::get( 'verify_lists' ) ) {
+			if ( ! $kurulu ) {
+				wp_schedule_event( time(), 'daily', self::RANGES );
+			}
+		} elseif ( $kurulu ) {
+			wp_clear_scheduled_hook( self::RANGES );
+			delete_option( GEOSEO_Bot_Verifier::LISTE_OPTION );
+		}
 	}
 
 	public static function unschedule() {
@@ -31,6 +47,7 @@ class GEOSEO_Cron {
 		wp_clear_scheduled_hook( self::AUDIT );
 		wp_clear_scheduled_hook( self::WATCH );
 		wp_clear_scheduled_hook( self::DIGEST );
+		wp_clear_scheduled_hook( self::RANGES );
 	}
 
 	public static function run_prune() {
@@ -40,6 +57,11 @@ class GEOSEO_Cron {
 	/** Haftalık: denetimi baştan sona arka planda koşturur (tick'siz tam tur). */
 	public static function run_weekly_audit() {
 		GEOSEO_Audit::run_full_background();
+	}
+
+	/** Günlük: sağlayıcıların bot IP listeleri (ayar kapalıysa hiçbir şey yapmaz). */
+	public static function run_ranges() {
+		GEOSEO_Bot_Verifier::listeleri_tazele();
 	}
 
 	/** Günlük: erişim bekçisi (değişim varsa alarm + isteğe bağlı mail). */
