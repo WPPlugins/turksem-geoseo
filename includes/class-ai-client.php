@@ -34,19 +34,30 @@ defined( 'ABSPATH' ) || exit;
 class GEOSEO_AI_Client {
 
 	const SAYAC = 'geoseo_ai_usage'; // array{ay: string, adet: int}
+	const SURE  = 120;               // saniye; düşünen modeller 60 saniyeyi aşabiliyor
 
-	/** Desteklenen sağlayıcılar ve varsayılan modelleri. */
+	/**
+	 * Desteklenen sağlayıcılar ve varsayılan modelleri.
+	 *
+	 * MODEL ADI ESKİR: 1.1.0'ın OpenAI ve Gemini varsayılanları Aralık 2026'da
+	 * sağlayıcılarınca kapatıldı ve değerlendirme hata vermeye başladı. Her
+	 * sürümden önce sağlayıcıların kullanımdan kaldırma sayfalarına bakılır.
+	 */
 	public static function providers() {
 		return array(
-			'openai'    => array( 'label' => 'OpenAI', 'model' => 'gpt-5-mini' ),
-			'anthropic' => array( 'label' => 'Anthropic Claude', 'model' => 'claude-haiku-4-5' ),
-			'gemini'    => array( 'label' => 'Google Gemini', 'model' => 'gemini-2.5-flash' ),
+			'openai'    => array( 'label' => 'OpenAI', 'model' => 'gpt-6.1-terra' ),
+			'anthropic' => array( 'label' => 'Anthropic Claude', 'model' => 'claude-haiku-5-5' ),
+			'gemini'    => array( 'label' => 'Google Gemini', 'model' => 'gemini-3.5-flash-lite' ),
 			'custom'    => array( 'label' => '', 'model' => '' ), // etiket copy'den gelir
 		);
 	}
 
 	public static function connected() {
 		$ayar = GEOSEO_Settings::all();
+		// Özel uç noktada anahtar şart değil: yerel model (Ollama) anahtar istemez.
+		if ( 'custom' === $ayar['ai_provider'] ) {
+			return '' !== (string) $ayar['ai_endpoint'];
+		}
 		return '' !== (string) $ayar['ai_provider'] && '' !== self::key();
 	}
 
@@ -161,14 +172,16 @@ class GEOSEO_AI_Client {
 		if ( '' === $kok ) {
 			return array( 'ok' => false, 'errKind' => 'provider', 'err' => 'endpoint missing' );
 		}
+		$baslik = array( 'Content-Type' => 'application/json' );
+		if ( '' !== self::key() ) {
+			$baslik['Authorization'] = 'Bearer ' . self::key();
+		}
 		$yanit = wp_remote_post(
 			$kok . '/chat/completions',
 			array(
-				'timeout' => 60,
-				'headers' => array(
-					'Content-Type'  => 'application/json',
-					'Authorization' => 'Bearer ' . self::key(),
-				),
+				'timeout'     => self::SURE,
+				'redirection' => 0, // yönlendirme anahtarı başka bir sunucuya taşırdı
+				'headers'     => $baslik,
 				'body'    => wp_json_encode(
 					array(
 						'model'    => $model,
@@ -180,15 +193,21 @@ class GEOSEO_AI_Client {
 				),
 			)
 		);
-		return self::coz( $yanit, array( 'choices', 0, 'message', 'content' ) );
+		return self::coz(
+			$yanit,
+			static function ( $g ) {
+				return isset( $g['choices'][0]['message']['content'] ) ? $g['choices'][0]['message']['content'] : null;
+			}
+		);
 	}
 
 	private static function anthropic( $model, $sistem, $mesaj ) {
 		$yanit = wp_remote_post(
 			'https://api.anthropic.com/v1/messages',
 			array(
-				'timeout' => 60,
-				'headers' => array(
+				'timeout'     => self::SURE,
+				'redirection' => 0,
+				'headers'     => array(
 					'Content-Type'      => 'application/json',
 					'x-api-key'         => self::key(),
 					'anthropic-version' => '2023-06-01',
@@ -196,22 +215,28 @@ class GEOSEO_AI_Client {
 				'body'    => wp_json_encode(
 					array(
 						'model'      => $model,
-						'max_tokens' => 2048,
+						'max_tokens' => 8000, // düşünen modellerde düşünme payı da bu tavandan yer
 						'system'     => $sistem,
 						'messages'   => array( array( 'role' => 'user', 'content' => $mesaj ) ),
 					)
 				),
 			)
 		);
-		return self::coz( $yanit, array( 'content', 0, 'text' ) );
+		return self::coz(
+			$yanit,
+			static function ( $g ) {
+				return isset( $g['content'] ) ? $g['content'] : null;
+			}
+		);
 	}
 
 	private static function gemini( $model, $sistem, $mesaj ) {
 		$yanit = wp_remote_post(
 			'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $model ) . ':generateContent',
 			array(
-				'timeout' => 60,
-				'headers' => array(
+				'timeout'     => self::SURE,
+				'redirection' => 0,
+				'headers'     => array(
 					'Content-Type'   => 'application/json',
 					'x-goog-api-key' => self::key(),
 				),
@@ -223,11 +248,22 @@ class GEOSEO_AI_Client {
 				),
 			)
 		);
-		return self::coz( $yanit, array( 'candidates', 0, 'content', 'parts', 0, 'text' ) );
+		return self::coz(
+			$yanit,
+			static function ( $g ) {
+				return isset( $g['candidates'][0]['content']['parts'] ) ? $g['candidates'][0]['content']['parts'] : null;
+			}
+		);
 	}
 
-	/** Ortak çözümleme: HTTP hatası, sağlayıcı hatası, metin çıkarımı. */
-	private static function coz( $yanit, array $yol ) {
+	/**
+	 * Ortak çözümleme: HTTP hatası, sağlayıcı hatası, metin çıkarımı.
+	 *
+	 * $al gövdeden cevabı verir: düz metin ya da parça listesi. Listede İLK
+	 * parça cevap olmayabilir; düşünen modeller önce düşünme parçası yollar.
+	 * Yalnız metin parçaları birleştirilir.
+	 */
+	private static function coz( $yanit, callable $al ) {
 		if ( is_wp_error( $yanit ) ) {
 			return array( 'ok' => false, 'errKind' => 'provider', 'err' => $yanit->get_error_message() );
 		}
@@ -242,16 +278,22 @@ class GEOSEO_AI_Client {
 			return array(
 				'ok'      => false,
 				'errKind' => 'provider',
-				'err'     => 'HTTP ' . $kod . ( $mesaj ? ': ' . substr( $mesaj, 0, 160 ) : '' ),
+				'err'     => 'HTTP ' . $kod . ( $mesaj ? ': ' . mb_substr( $mesaj, 0, 160 ) : '' ),
 			);
 		}
-		$deger = $govde;
-		foreach ( $yol as $adim ) {
-			if ( is_array( $deger ) && isset( $deger[ $adim ] ) ) {
-				$deger = $deger[ $adim ];
-			} else {
-				return array( 'ok' => false, 'errKind' => 'parse', 'err' => 'unexpected shape' );
+		$deger = is_array( $govde ) ? $al( $govde ) : null;
+		if ( is_array( $deger ) ) {
+			$metin = '';
+			foreach ( $deger as $parca ) {
+				$dusunme = ! empty( $parca['thought'] ) || ( isset( $parca['type'] ) && 'text' !== $parca['type'] );
+				if ( ! $dusunme && isset( $parca['text'] ) && is_string( $parca['text'] ) ) {
+					$metin .= $parca['text'];
+				}
 			}
+			$deger = $metin;
+		}
+		if ( null === $deger ) {
+			return array( 'ok' => false, 'errKind' => 'parse', 'err' => 'unexpected shape' );
 		}
 		if ( ! is_string( $deger ) || '' === trim( $deger ) ) {
 			return array( 'ok' => false, 'errKind' => 'parse', 'err' => 'empty text' );

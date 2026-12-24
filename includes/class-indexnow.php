@@ -42,7 +42,7 @@ class GEOSEO_IndexNow {
 			? wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH )
 			: '';
 		if ( '/' . $key . '.txt' === $yol ) {
-			$wp->query_vars[ self::QUERY_VAR ] = '1';
+			$wp->query_vars = array( self::QUERY_VAR => '1' ); // bkz. GEOSEO_Llms_Writer::parse_request
 		}
 	}
 
@@ -50,6 +50,7 @@ class GEOSEO_IndexNow {
 		if ( '1' !== get_query_var( self::QUERY_VAR ) ) {
 			return;
 		}
+		status_header( 200 );
 		header( 'Content-Type: text/plain; charset=utf-8' );
 		echo esc_html( (string) GEOSEO_Settings::get( 'indexnow_key' ) );
 		exit;
@@ -64,6 +65,11 @@ class GEOSEO_IndexNow {
 			return;
 		}
 		if ( ! is_post_type_viewable( get_post_type( $post ) ) ) {
+			return;
+		}
+		// Site "arama motorları dizine eklemesin" diyorsa (hazırlık sitesi) ya da
+		// yazı parolalıysa adres dışarı bildirilmez.
+		if ( '0' === (string) get_option( 'blog_public' ) || '' !== (string) $post->post_password ) {
 			return;
 		}
 		// Debounce: aynı URL 5 dk içinde ikinci kez ping'lenmez (toplu düzenleme koruması).
@@ -87,6 +93,8 @@ class GEOSEO_IndexNow {
 					array(
 						'host'    => wp_parse_url( home_url(), PHP_URL_HOST ),
 						'key'     => (string) GEOSEO_Settings::get( 'indexnow_key' ),
+						// Alt dizine kurulu sitede anahtar kökte değildir; yeri açıkça yazılır.
+						'keyLocation' => home_url( '/' . GEOSEO_Settings::get( 'indexnow_key' ) . '.txt' ),
 						'urlList' => array( $url ),
 					)
 				),

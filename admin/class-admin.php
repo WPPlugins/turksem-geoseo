@@ -360,13 +360,22 @@ class GEOSEO_Admin {
 				$degisim[ $k ] = sanitize_text_field( wp_unslash( $_POST[ $k ] ) );
 			}
 		}
+		$once = GEOSEO_Settings::all();
+		if ( isset( $degisim['ai_provider'], $degisim['ai_model'] )
+			&& $degisim['ai_provider'] !== $once['ai_provider'] && $degisim['ai_model'] === $once['ai_model'] ) {
+			$degisim['ai_model'] = ''; // eski sağlayıcının model adı yenisinde yoktur
+		}
 		GEOSEO_Settings::update( $degisim );
+		$sonra = GEOSEO_Settings::all();
 
-		if ( isset( $_POST['ai_key'] ) ) {
-			$ham = trim( (string) wp_unslash( $_POST['ai_key'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- anahtar olduğu gibi karartılır, sanitize bozar.
-			if ( '' !== $ham ) {
-				GEOSEO_AI_Client::store_key( $ham );
-			}
+		$ham = isset( $_POST['ai_key'] ) ? trim( (string) wp_unslash( $_POST['ai_key'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- anahtar olduğu gibi karartılır, sanitize bozar.
+		if ( '' === $sonra['ai_provider'] ) {
+			GEOSEO_AI_Client::store_key( '' ); // bağlantı kaldırıldı: anahtar da silinir
+		} elseif ( '' !== $ham ) {
+			GEOSEO_AI_Client::store_key( $ham );
+		} elseif ( $sonra['ai_provider'] !== $once['ai_provider'] || $sonra['ai_endpoint'] !== $once['ai_endpoint'] ) {
+			// Anahtar bir sağlayıcıya aittir; hedef değişince eskisi yeni adrese gönderilmez.
+			GEOSEO_AI_Client::store_key( '' );
 		}
 		if ( ! $eski_bagli && GEOSEO_AI_Client::connected() ) {
 			GEOSEO_Annotations::add( 'aiConnected' );
@@ -397,7 +406,8 @@ class GEOSEO_Admin {
 
 	public static function ajax_llms_save() {
 		self::guard();
-		$govde   = isset( $_POST['body'] ) ? sanitize_textarea_field( wp_unslash( $_POST['body'] ) ) : '';
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- duz_metin temizler; sanitize_textarea_field yüzde kodlu linkleri bozar.
+		$govde   = isset( $_POST['body'] ) && is_string( $_POST['body'] ) ? GEOSEO_Settings::duz_metin( wp_unslash( $_POST['body'] ) ) : '';
 		$yayinla = ! empty( $_POST['publish'] );
 		$eski    = (bool) GEOSEO_Settings::get( 'llms_published' );
 		GEOSEO_Settings::update( array( 'llms_body' => $govde, 'llms_published' => $yayinla ? 1 : 0 ) );

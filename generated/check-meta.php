@@ -364,9 +364,9 @@ return array(
     ),
     'technical.httpVersion' => array(
       'label' => array(
-        'tr' => 'HTTP sürümü (h3)',
-        'en' => 'HTTP version (h3)',
-        'de' => 'HTTP-Version (h3)',
+        'tr' => 'HTTP sürümü (HTTP/2)',
+        'en' => 'HTTP version (HTTP/2)',
+        'de' => 'HTTP-Version (HTTP/2)',
       ),
       'why' => null,
     ),

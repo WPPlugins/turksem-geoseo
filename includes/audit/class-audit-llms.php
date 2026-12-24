@@ -15,7 +15,7 @@ class GEOSEO_Audit_Llms {
 
 	/** @return array{status:string, exists:bool, grade:?string, checks:array<string,string>} */
 	public static function run() {
-		$yanit = wp_remote_get( home_url( '/llms.txt' ), array( 'timeout' => 8 ) );
+		$yanit = wp_remote_get( home_url( '/llms.txt' ), GEOSEO_Bot_Logger::loopback_args( 8 ) );
 		if ( is_wp_error( $yanit ) ) {
 			return array( 'status' => 'unreachable', 'exists' => false, 'grade' => null, 'checks' => array() );
 		}
@@ -35,7 +35,7 @@ class GEOSEO_Audit_Llms {
 		}
 
 		// full: /llms-full.txt (isteğe bağlı kardeş; aynı soft-404 kalkanı).
-		$full     = wp_remote_get( home_url( '/llms-full.txt' ), array( 'timeout' => 5 ) );
+		$full     = wp_remote_get( home_url( '/llms-full.txt' ), GEOSEO_Bot_Logger::loopback_args( 5 ) );
 		$full_g   = is_wp_error( $full ) ? '' : (string) wp_remote_retrieve_body( $full );
 		$full_var = ! is_wp_error( $full )
 			&& 200 === (int) wp_remote_retrieve_response_code( $full )

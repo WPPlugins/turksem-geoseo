@@ -5,8 +5,8 @@
  * Politika kullanıcının elinde (Ayarlar > Kaldırma politikası): keep_data=1
  * (varsayılan) ise bot isabet tablosu ve ayarlar YERİNDE bırakılır; eklenti
  * yeniden kurulunca tarihçe kaldığı yerden devam eder. keep_data=0 ise tablo
- * ve tüm geoseo_* seçenekleri silinir. Cron ve geçici kayıtlar her iki
- * politikada da temizlenir (çöp bırakmayız).
+ * ve tüm geoseo_* seçenekleri silinir. Cron, geçici kayıtlar ve yapay
+ * zeka anahtarı her iki politikada da temizlenir (çöp ve sır bırakmayız).
  */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
@@ -30,6 +30,11 @@ function geoseo_uninstall_site() {
 	);
 
 	$ayar = get_option( 'geoseo_settings', array() );
+	// Yapay zeka anahtarı bir sırdır: politika "verileri sakla" olsa da gider.
+	if ( is_array( $ayar ) && ! empty( $ayar['ai_key'] ) ) {
+		$ayar['ai_key'] = '';
+		update_option( 'geoseo_settings', $ayar );
+	}
 	$koru = ! is_array( $ayar ) || ! isset( $ayar['keep_data'] ) || $ayar['keep_data'];
 	if ( $koru ) {
 		return;

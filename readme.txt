@@ -2,9 +2,9 @@
 Contributors: tatilpanosu
 Tags: ai bots, gptbot, ai crawler, llms-txt, robots-txt
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,7 +41,7 @@ It closes the loop: **measure** how search and AI crawlers really use your site,
 * AI access matrix: allow or block each agent, written safely into a managed `# BEGIN GEOSEO` block via the robots.txt filter. If a physical robots.txt file exists, GEO SEO steps aside and tells you. The matrix also gets two widely misunderstood details right: Google-Extended and Applebot-Extended are permission tokens that never fetch anything and will never appear in your logs, and user-triggered fetchers such as ChatGPT-User and Perplexity-User state in their own vendor documentation that they may ignore robots.txt, so blocking them there may not stop them.
 * llms.txt generator with a built-in grader, and an honest note (see FAQ).
 * IndexNow: ping search engines automatically when you publish or update content.
-* Complementary schema: if no other SEO plugin outputs structured data, GEO SEO emits clean Organization, WebSite, and Article JSON-LD. If Yoast, Rank Math, AIOSEO, or SEOPress is active, GEO SEO's schema switches itself off: no duplicate markup, no meta box wars.
+* Complementary schema: if no other SEO plugin outputs structured data, GEO SEO emits clean Organization, WebSite, and Article JSON-LD. If Yoast, Rank Math, AIOSEO, SEOPress, The SEO Framework, Slim SEO, SureRank, SmartCrawl, or Squirrly is active, GEO SEO's schema switches itself off: no duplicate markup, no meta box wars.
 
 = Content Intelligence: your AI, your key =
 
@@ -154,6 +154,20 @@ For bugs, use the support forum here on WordPress.org, so the answer helps the n
 
 == Changelog ==
 
+= 1.1.1 =
+* New: visits to your llms.txt now appear in the log, so you can see which bots read the file.
+* New: visitors from Grok, DeepSeek, Mistral, Meta AI, You.com and Phind are counted. Each AI service now has one name in the log.
+* Improved: schema output also switches off beside The SEO Framework, Slim SEO, SureRank, SmartCrawl and Squirrly.
+* Improved: the plugin no longer runs extra database queries for its settings on every page view.
+* Improved: when a save or a check fails, the screen says so and the button works again.
+* Improved: IndexNow stays quiet while your site asks search engines not to index it, and for password-protected posts.
+* Fixed: content reviews failed with the default OpenAI model after OpenAI retired it in December 2026. All default models are current again, and answers from models that think first are read correctly.
+* Fixed: page addresses in non-Latin scripts (Japanese, Arabic, Cyrillic and others) were logged as "//", and links to them broke when llms.txt was saved.
+* Fixed: orphan pages. Links in block theme menus now count, and the total no longer stops at 20.
+* Fixed: titles with characters such as & or curly quotes showed HTML codes in the llms.txt draft and in structured data.
+* Fixed: the audit's own requests were logged as visits from a WordPress crawler.
+* Security: your AI key is removed when you switch provider or endpoint without entering a new one, and whenever the plugin is deleted.
+
 = 1.1.0 =
 * New: Crawlers page. Recognizes 1,500 crawlers (the 37 vendor-documented AI crawlers plus 1,463 from the open crawler-user-agents list), shows which visited in the last 30 days, and lets you search them all.
 * New: watch list. Add your own bot by name, see whether it comes, and test whether it can read your site.
@@ -170,6 +184,9 @@ For bugs, use the support forum here on WordPress.org, so the answer helps the n
 * First release: AI bot logging across a 39-agent vendor-documented registry, crawler access diagnosis, raw HTML visibility measurement, crawl waste, time to first crawl, silent-agent detection, AI referral tracking with address-tag fallback, site audit with 90+ checks, AI access matrix, llms.txt generator and grader, IndexNow, complementary schema, change annotations, audit history, setup wizard.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Content reviews work again: OpenAI retired the old default model in December 2026. Also fixes non-Latin page addresses in the log and in llms.txt, and the orphan page count.
 
 = 1.1.0 =
 Recognizes 1,500 crawlers, adds a watch list for your own bot and daily access alerts. Fixes two 1.0 issues: self-test requests counted as bot visits, and Settings switching the uninstall policy to delete.

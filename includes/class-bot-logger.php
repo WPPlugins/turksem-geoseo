@@ -11,15 +11,25 @@ defined( 'ABSPATH' ) || exit;
 
 class GEOSEO_Bot_Logger {
 
-	/** AI kaynaklı ziyaretçi sayılan referrer host'ları. */
+	/**
+	 * AI kaynaklı ziyaretçi sayılan referrer host'ları => kayda yazılan TEK ad.
+	 * Aynı servisin eski ve yeni adresi tek satırda toplanır; "www." önce atılır.
+	 */
 	const AI_REFERRERS = array(
-		'chatgpt.com',
-		'chat.openai.com',
-		'perplexity.ai',
-		'www.perplexity.ai',
-		'gemini.google.com',
-		'copilot.microsoft.com',
-		'claude.ai',
+		'chatgpt.com'           => 'chatgpt.com',
+		'chat.openai.com'       => 'chatgpt.com',
+		'perplexity.ai'         => 'perplexity.ai',
+		'gemini.google.com'     => 'gemini.google.com',
+		'bard.google.com'       => 'gemini.google.com',
+		'copilot.microsoft.com' => 'copilot.microsoft.com',
+		'copilot.com'           => 'copilot.microsoft.com',
+		'claude.ai'             => 'claude.ai',
+		'grok.com'              => 'grok.com',
+		'chat.deepseek.com'     => 'chat.deepseek.com',
+		'chat.mistral.ai'       => 'chat.mistral.ai',
+		'meta.ai'               => 'meta.ai',
+		'you.com'               => 'you.com',
+		'phind.com'             => 'phind.com',
 	);
 
 	/**
@@ -34,16 +44,45 @@ class GEOSEO_Bot_Logger {
 	 * (dash.referralUndercount): kaybolan ziyareti hiçbir araç geri getiremez.
 	 */
 	const AI_UTM = array(
-		'chatgpt.com',
-		'chatgpt',
-		'openai',
-		'perplexity',
-		'perplexity.ai',
-		'gemini',
-		'copilot',
-		'claude',
-		'claude.ai',
+		'chatgpt'    => 'chatgpt.com',
+		'openai'     => 'chatgpt.com',
+		'perplexity' => 'perplexity.ai',
+		'gemini'     => 'gemini.google.com',
+		'copilot'    => 'copilot.microsoft.com',
+		'claude'     => 'claude.ai',
+		'grok'       => 'grok.com',
+		'deepseek'   => 'chat.deepseek.com',
 	);
+
+	/** Referrer host'u ya da utm_source değerini servisin tek adına çevirir ('' = AI servisi değil). */
+	public static function ai_servisi( $deger, $utm = false ) {
+		$deger = preg_replace( '/^www\./', '', strtolower( trim( (string) $deger ) ) );
+		if ( isset( self::AI_REFERRERS[ $deger ] ) ) {
+			return self::AI_REFERRERS[ $deger ];
+		}
+		return $utm && isset( self::AI_UTM[ $deger ] ) ? self::AI_UTM[ $deger ] : '';
+	}
+
+	/**
+	 * 1.1.0'a kadar aynı servis birkaç ayrı adla yazılıyordu ("gemini.com",
+	 * "www.perplexity.ai"). Eski satırlar tek ada çekilir (güncellemede bir kez).
+	 */
+	public static function normalize_referrals() {
+		global $wpdb;
+		$eski_adlar = array(
+			'chat.openai.com'   => 'chatgpt.com',
+			'openai.com'        => 'chatgpt.com',
+			'www.perplexity.ai' => 'perplexity.ai',
+			'perplexity.com'    => 'perplexity.ai',
+			'gemini.com'        => 'gemini.google.com',
+			'copilot.com'       => 'copilot.microsoft.com',
+			'claude.com'        => 'claude.ai',
+		);
+		foreach ( $eski_adlar as $eski => $yeni ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- kendi tablomuz, tek seferlik düzeltme.
+			$wpdb->update( self::table(), array( 'bot' => $yeni ), array( 'bot' => $eski, 'category' => 'referral' ), array( '%s' ), array( '%s', '%s' ) );
+		}
+	}
 
 	/**
 	 * KENDİ TEST İSTEKLERİMİZ KAYDA GİRMEZ (1.1, kritik düzeltme).
@@ -70,6 +109,55 @@ class GEOSEO_Bot_Logger {
 	/** wp_remote_get argümanlarına eklenecek test başlığı. */
 	public static function probe_headers() {
 		return array( self::PROBE_BASLIK => '1' );
+	}
+
+	/**
+	 * Sitenin KENDİ adresine giden denetim isteklerinin ortak argümanları.
+	 * İşaret taşımayan bir istek "WordPress" tarayıcısı diye günlüğe düşer.
+	 * sslverify kapalı: hedef kendi sunucumuz, yerel sertifika teşhisi bozmasın.
+	 */
+	public static function loopback_args( $sure ) {
+		return array(
+			'timeout'    => $sure,
+			'user-agent' => self::probe_ua( 'GEOSEO' ),
+			'headers'    => self::probe_headers(),
+			'sslverify'  => false,
+		);
+	}
+
+	/**
+	 * İstenen adres, kayda yazılacak hâliyle.
+	 *
+	 * sanitize_text_field BURADA KULLANILMAZ: yüzde kodlu baytları siler ve
+	 * Japonca, Arapça ya da Kiril adresli bir yazının ziyareti "//" diye
+	 * yazılırdı (2026-12-24'te WP 7.2'de görüldü). Latin dışı harfler okunur
+	 * hâline çözülür; geri kalan yüzde kodları (%2F, %00...) kodlu kalır.
+	 */
+	private static function istek_yolu() {
+		if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
+			return '/';
+		}
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hemen altta karakter süzgecinden geçer; ekranda esc_html ile basılır.
+		$yol = (string) wp_unslash( $_SERVER['REQUEST_URI'] );
+		$yol = preg_replace( '/[\x00-\x20\x7F<>"\'\\\\`]/', '', $yol );
+		$yol = preg_replace_callback(
+			'/[\x80-\xFF]/',
+			static function ( $m ) {
+				return rawurlencode( $m[0] );
+			},
+			$yol
+		);
+		$yol = preg_replace_callback(
+			'/(?:%[89A-F][0-9A-F])+/i',
+			static function ( $m ) {
+				$cozuk = rawurldecode( $m[0] );
+				// Dört baytlık karakter (emoji) eski utf8 tablolara yazılamaz: kodlu kalır.
+				return preg_match( '//u', $cozuk ) && ! preg_match( '/[\xF0-\xF7]/', $cozuk ) ? $cozuk : $m[0];
+			},
+			$yol
+		);
+		$yol = preg_replace( '/%[0-9A-F]?$/i', '', mb_substr( $yol, 0, 191 ) );
+		return '' === $yol ? '/' : $yol;
 	}
 
 	/**
@@ -161,17 +249,13 @@ class GEOSEO_Bot_Logger {
 			$ref = isset( $_SERVER['HTTP_REFERER'] )
 				? wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['HTTP_REFERER'] ) ), PHP_URL_HOST )
 				: null;
-			if ( $ref && in_array( strtolower( $ref ), self::AI_REFERRERS, true ) ) {
-				$bot      = strtolower( $ref );
-				$kategori = 'referral';
-			} elseif ( isset( $_GET['utm_source'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- salt okuma, yan etki yok.
+			$bot = $ref ? self::ai_servisi( $ref ) : '';
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- salt okuma, yan etki yok.
+			if ( '' === $bot && isset( $_GET['utm_source'] ) && is_string( $_GET['utm_source'] ) ) {
 				// Başlık düşmüş olabilir; sorgu dizesi uygulama içi tarayıcıda kalır.
-				$utm = strtolower( sanitize_text_field( wp_unslash( $_GET['utm_source'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-				if ( in_array( $utm, self::AI_UTM, true ) ) {
-					$bot      = ( false !== strpos( $utm, '.' ) ) ? $utm : $utm . '.com';
-					$kategori = 'referral';
-				}
+				$bot = self::ai_servisi( sanitize_text_field( wp_unslash( $_GET['utm_source'] ) ), true ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			}
+			$kategori = '' !== $bot ? 'referral' : '';
 		}
 
 		if ( '' === $bot ) {
@@ -179,9 +263,6 @@ class GEOSEO_Bot_Logger {
 		}
 
 		global $wpdb;
-		$yol = isset( $_SERVER['REQUEST_URI'] )
-			? substr( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), 0, 191 )
-			: '/';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- kendi tablomuz, cache anlamsız.
 		$wpdb->insert(
 			self::table(),
@@ -189,7 +270,7 @@ class GEOSEO_Bot_Logger {
 				'hit_at'   => current_time( 'mysql', true ),
 				'bot'      => substr( $bot, 0, 32 ),
 				'category' => substr( $kategori, 0, 16 ),
-				'url'      => $yol,
+				'url'      => self::istek_yolu(),
 				'post_id'  => is_singular() ? (int) get_queried_object_id() : null,
 				'ua_hash'  => substr( sprintf( '%08x', crc32( $ua ) ), 0, 8 ),
 				// Botun GERÇEKTEN aldığı yanıt. 404 ise bu istek boşa gitti.

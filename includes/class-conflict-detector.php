@@ -20,11 +20,26 @@ class GEOSEO_Conflict_Detector {
 		if ( defined( 'SEOPRESS_VERSION' ) ) {
 			return 'SEOPress';
 		}
+		if ( defined( 'THE_SEO_FRAMEWORK_VERSION' ) ) {
+			return 'The SEO Framework';
+		}
+		if ( defined( 'SLIM_SEO_VER' ) ) {
+			return 'Slim SEO';
+		}
+		if ( defined( 'SURERANK_VERSION' ) ) {
+			return 'SureRank';
+		}
+		if ( defined( 'SMARTCRAWL_VERSION' ) ) {
+			return 'SmartCrawl';
+		}
+		if ( defined( 'SQ_VERSION' ) ) {
+			return 'Squirrly SEO';
+		}
 		return null;
 	}
 
 	/**
-	 * Şema bizim işimiz mi? Bilinen dört eklenti de aktifken kendi şemasını
+	 * Şema bizim işimiz mi? Yukarıdaki eklentilerin hepsi aktifken kendi şemasını
 	 * basar; çift şema Google'da sorun çıkarır. Onlar varken GEOSEO şema
 	 * ÜRETMEZ (tamamlayıcı mod, sahip kararı 2026-08-19).
 	 */
@@ -43,11 +58,20 @@ class GEOSEO_Conflict_Detector {
 			'rank_math_description',
 			'_aioseo_description',
 			'_seopress_titles_desc',
+			'_genesis_description', // The SEO Framework
+			'_wds_metadesc',        // SmartCrawl
 		);
 		foreach ( $sirali as $anahtar ) {
 			$deger = get_post_meta( $post_id, $anahtar, true );
 			if ( is_string( $deger ) && '' !== trim( $deger ) ) {
 				return trim( $deger );
+			}
+		}
+		// Bu ikisi açıklamayı dizi içinde saklar.
+		foreach ( array( 'slim_seo' => 'description', 'surerank_settings_general' => 'page_description' ) as $anahtar => $alan ) {
+			$deger = get_post_meta( $post_id, $anahtar, true );
+			if ( is_array( $deger ) && ! empty( $deger[ $alan ] ) && is_string( $deger[ $alan ] ) ) {
+				return trim( $deger[ $alan ] );
 			}
 		}
 		$ozet = get_post_field( 'post_excerpt', $post_id );

@@ -51,7 +51,20 @@ class GEOSEO_Settings {
 	public static function update( array $degisim ) {
 		$mevcut = self::all();
 		$temiz  = self::sanitize( $degisim );
-		update_option( self::OPTION, array_merge( $mevcut, $temiz ), false );
+		// autoload AÇIK: ayarlar her ön yüz isteğinde okunur; kapalıyken her
+		// sayfa görüntüleme fazladan bir veritabanı sorgusu açıyordu.
+		update_option( self::OPTION, array_merge( $mevcut, $temiz ), true );
+	}
+
+	/**
+	 * Çok satırlı düz metin (llms.txt gövdesi). sanitize_textarea_field
+	 * KULLANILMAZ: yüzde kodlu baytları siler ve Latin dışı adresli her linki
+	 * bozardı ("/%E6%97%A5.../" -> "//").
+	 */
+	public static function duz_metin( $s ) {
+		$s = wp_strip_all_tags( wp_check_invalid_utf8( (string) $s ) );
+		$s = str_replace( array( "\r\n", "\r" ), "\n", $s );
+		return trim( preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $s ) );
 	}
 
 	private static function sanitize( array $girdi ) {
@@ -102,7 +115,7 @@ class GEOSEO_Settings {
 					break;
 				case 'llms_body':
 					// Düz metin dosyası: HTML istemiyoruz ama satır yapısı korunmalı.
-					$out[ $k ] = sanitize_textarea_field( (string) $v );
+					$out[ $k ] = self::duz_metin( $v );
 					break;
 				case 'bot_rules':
 					$kurallar = array();

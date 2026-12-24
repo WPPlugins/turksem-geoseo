@@ -387,6 +387,7 @@ body.gs-ekran, body.gs-ekran #wpcontent { background: #f4f5f9; }
 .gs-note { background: #fff; border: 1px solid var(--gs-line); color: var(--gs-ink2); padding: 11px 14px; border-radius: 10px; font-size: 13px; margin: 12px 0; }
 .gs-card .gs-note { background: var(--gs-surface); border-color: transparent; }
 .gs-note.uyari { background: var(--gs-warn-bg); border: 1px solid var(--gs-warn-line); color: #78350f; }
+.geoseo p.gs-note[data-gs-audit-hata] { margin-top: 18px; }
 .gs-note.durust, .gs-card .gs-note.durust { background: transparent; border: 1px solid var(--gs-line); color: var(--gs-soft); }
 
 /* ── Düğmeler: siyah ana, açık gri ikincil (turksem.com) ────────────── */

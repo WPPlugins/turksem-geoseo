@@ -19,7 +19,7 @@ class GEOSEO_Audit_Schema {
 		$tipler = array();
 		$erisim = false;
 		foreach ( $adresler as $adres ) {
-			$yanit = wp_remote_get( $adres, array( 'timeout' => 8 ) );
+			$yanit = wp_remote_get( $adres, GEOSEO_Bot_Logger::loopback_args( 8 ) );
 			if ( is_wp_error( $yanit ) || 200 !== (int) wp_remote_retrieve_response_code( $yanit ) ) {
 				continue;
 			}
@@ -29,7 +29,12 @@ class GEOSEO_Audit_Schema {
 				continue;
 			}
 			foreach ( $m[1] as $blok ) {
-				$veri = json_decode( html_entity_decode( $blok ), true );
+				// Önce olduğu gibi: varlık çözmek, metninde &quot; geçen GEÇERLİ bir
+				// bloğu bozar. Çözerek deneme yalnız ham hâli okunmuyorsa.
+				$veri = json_decode( trim( $blok ), true );
+				if ( null === $veri ) {
+					$veri = json_decode( html_entity_decode( $blok ), true );
+				}
 				if ( null === $veri ) {
 					continue;
 				}

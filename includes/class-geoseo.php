@@ -44,7 +44,8 @@ class GEOSEO_Plugin {
 		// Activation'da kurallar henüz kayıtlı değildi; ilk init'te tek sefer flush.
 		if ( get_option( 'geoseo_flush_needed' ) ) {
 			flush_rewrite_rules();
-			delete_option( 'geoseo_flush_needed' );
+			// Silinmez, 0 yazılır: olmayan seçenek her istekte ayrı bir sorgudur.
+			update_option( 'geoseo_flush_needed', 0, true );
 		}
 	}
 }

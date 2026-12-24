@@ -35,6 +35,7 @@ defined( 'ABSPATH' ) || exit;
 				<?php if ( $yayinda ) : ?>
 					<button type="button" class="gs-btn golge" data-gs-llms-action="unpublish"><?php echo esc_html( geoseo_t( 'llms.unpublish' ) ); ?></button>
 				<?php endif; ?>
+				<span data-gs-notice role="status" style="display:none" class="gs-badge ok"></span>
 			</p>
 		</div>
 	</div>

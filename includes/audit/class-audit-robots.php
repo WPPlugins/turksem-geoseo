@@ -12,7 +12,7 @@ class GEOSEO_Audit_Robots {
 
 	/** @return array{status:string, checks:array<string,string>, matrix:array<string,bool>} */
 	public static function run() {
-		$yanit = wp_remote_get( home_url( '/robots.txt' ), array( 'timeout' => 8 ) );
+		$yanit = wp_remote_get( home_url( '/robots.txt' ), GEOSEO_Bot_Logger::loopback_args( 8 ) );
 		if ( is_wp_error( $yanit ) ) {
 			return array( 'status' => 'unreachable', 'checks' => array(), 'matrix' => array() );
 		}
@@ -34,7 +34,13 @@ class GEOSEO_Audit_Robots {
 		$checks['bom'] = ( "\xEF\xBB\xBF" === substr( $govde, 0, 3 ) ) ? 'warn' : 'pass';
 
 		// sozdizimi: tanınmayan alan adları (Google bilinmeyeni yok sayar ama niyet hatasıdır).
-		$taninan = array( 'user-agent', 'disallow', 'allow', 'sitemap', 'crawl-delay', 'host', 'noindex' );
+		// Son satır yapay zeka kullanım tercihleridir (Content-Signal, aipref, RSL):
+		// Google okumaz ama yazım hatası da değildir. Liste lib/robots/audit.ts ile aynı.
+		$taninan = array(
+			'user-agent', 'disallow', 'allow', 'sitemap',
+			'crawl-delay', 'host', 'noindex', 'clean-param', 'request-rate', 'visit-time',
+			'content-signal', 'content-usage', 'license',
+		);
 		$bozuk   = 0;
 		$noindex = 0;
 		foreach ( preg_split( '/\r\n|\r|\n/', $govde ) as $satir ) {

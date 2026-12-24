@@ -3,7 +3,7 @@
  * Plugin Name:       Turksem GEO SEO – AI Bot Tracker, llms.txt & GEO Audit
  * Plugin URI:        https://www.turksem.com/geoseo
  * Description:       Measure AI bot activity and 1,500 known crawlers, audit your SEO with plain-language reasons, manage AI crawler access, publish llms.txt, and prove the impact. Runs alongside other SEO plugins.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Turk SEM
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GEOSEO_VERSION', '1.1.0' );
+define( 'GEOSEO_VERSION', '1.1.1' );
 define( 'GEOSEO_FILE', __FILE__ );
 define( 'GEOSEO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'GEOSEO_URL', plugin_dir_url( __FILE__ ) );

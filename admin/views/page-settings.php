@@ -139,7 +139,8 @@ defined( 'ABSPATH' ) || exit;
 					<input type="number" name="ai_monthly_limit" min="0" max="10000" value="<?php echo esc_attr( (string) $ayar['ai_monthly_limit'] ); ?>" class="gs-dar"></label>
 					<span class="gs-sub"><?php echo esc_html( geoseo_t( 'aiset.limitSub', array( 'n' => number_format_i18n( $kullanim['adet'] ) ) ) ); ?></span></p>
 				<p class="gs-note durust"><?php echo esc_html( geoseo_t( 'aiset.disclosure' ) ); ?></p>
-				<p><button type="submit" class="gs-btn birincil"><?php echo esc_html( geoseo_t( 'common.save' ) ); ?></button></p>
+				<p><button type="submit" class="gs-btn birincil"><?php echo esc_html( geoseo_t( 'common.save' ) ); ?></button>
+				<span data-gs-notice role="status" style="display:none" class="gs-badge ok"></span></p>
 			</div>
 		</div>
 	</form>

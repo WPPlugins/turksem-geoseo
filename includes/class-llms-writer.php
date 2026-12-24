@@ -32,7 +32,9 @@ class GEOSEO_Llms_Writer {
 			? wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH )
 			: '';
 		if ( '/llms.txt' === $yol ) {
-			$wp->query_vars[ self::QUERY_VAR ] = '1';
+			// Dizi TAMAMEN değişir: başka bir kural adresi "llms.txt adlı yazı"
+			// diye çözmüşse WordPress 404 der ve dosya 404 koduyla giderdi.
+			$wp->query_vars = array( self::QUERY_VAR => '1' );
 		}
 	}
 
@@ -53,11 +55,16 @@ class GEOSEO_Llms_Writer {
 			header( 'Content-Type: text/plain; charset=utf-8' );
 			exit;
 		}
+		// Dosyayı okuyan botlar da ziyarettir. Kayıt normalde öncelik 2'de tutulur
+		// ama buradaki exit oraya ulaşmaz; llms.txt okumaları hiç görünmüyordu.
+		GEOSEO_Bot_Logger::maybe_log();
+		status_header( 200 );
 		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'X-Content-Type-Options: nosniff' );
 		header( 'X-Robots-Tag: noindex' );
 		// Düz metin yanıt: HTML bağlamı yok; esc_html burada içeriği BOZAR
 		// ("> özet" satırı "&gt; özet" olur). Gövde yalnız yöneticinin
-		// sanitize_textarea_field'den geçmiş metnidir.
+		// GEOSEO_Settings::duz_metin'den geçmiş metnidir.
 		echo $ayar['llms_body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- text/plain gövde.
 		exit;
 	}
@@ -66,13 +73,24 @@ class GEOSEO_Llms_Writer {
 		return file_exists( ABSPATH . 'llms.txt' );
 	}
 
+	/** Tek satır düz metin: HTML varlıkları çözülür ("&amp;" değil "&"), etiket ve satır sonu kalmaz. */
+	private static function satir_metni( $s ) {
+		$s = html_entity_decode( wp_strip_all_tags( (string) $s ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		return trim( preg_replace( '/\s+/u', ' ', $s ) );
+	}
+
+	/** Link metni: köşeli parantez markdown linkini bozar, yuvarlak olur. */
+	private static function link_metni( $s ) {
+		return strtr( self::satir_metni( $s ), array( '[' => '(', ']' => ')' ) );
+	}
+
 	/**
 	 * Taslak üretimi — sitenin gerçek içeriğinden. Şablon turksem.com'un kendi
 	 * llms.txt'siyle aynı iskelet: H1 → blockquote → serbest gövde → H2 listeleri.
 	 */
 	public static function build_draft() {
-		$ad     = get_bloginfo( 'name' );
-		$slogan = get_bloginfo( 'description' );
+		$ad     = self::satir_metni( get_bloginfo( 'name' ) );
+		$slogan = self::satir_metni( get_bloginfo( 'description' ) );
 		$satir  = array();
 
 		$satir[] = '# ' . $ad;
@@ -86,7 +104,7 @@ class GEOSEO_Llms_Writer {
 			$satir[] = '## Pages';
 			$satir[] = '';
 			foreach ( $sayfalar as $s ) {
-				$satir[] = '- [' . $s->post_title . '](' . get_permalink( $s ) . ')';
+				$satir[] = '- [' . self::link_metni( $s->post_title ) . '](' . get_permalink( $s ) . ')';
 			}
 			$satir[] = '';
 		}
@@ -97,9 +115,9 @@ class GEOSEO_Llms_Writer {
 			$satir[] = '## Posts';
 			$satir[] = '';
 			foreach ( $yazilar as $y ) {
-				$ozet    = wp_strip_all_tags( get_the_excerpt( $y ) );
-				$satir[] = '- [' . $y->post_title . '](' . get_permalink( $y ) . ')'
-					. ( $ozet ? ': ' . wp_html_excerpt( $ozet, 120 ) : '' );
+				$ozet    = self::satir_metni( get_the_excerpt( $y ) );
+				$satir[] = '- [' . self::link_metni( $y->post_title ) . '](' . get_permalink( $y ) . ')'
+					. ( $ozet ? ': ' . trim( mb_substr( $ozet, 0, 120 ) ) : '' );
 			}
 			$satir[] = '';
 		}

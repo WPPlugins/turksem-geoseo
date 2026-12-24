@@ -42,13 +42,22 @@
 	}
 
 	/* ── Denetim tick döngüsü (sihirbaz + denetim sayfası ortak) ── */
-	function dongu(ilerleme, bitti) {
+	/* Kaldığı yer sunucuda saklandığı için düşen adım iki kez daha denenir;
+	   o da olmazsa hata() çağrılır (düğme eskiden sonsuza kadar kilitli kalıyordu). */
+	function dongu(ilerleme, bitti, hata, deneme) {
 		post("geoseo_audit_tick", {}, function (d) {
 			if (d.state === "running") {
 				ilerleme(d);
-				setTimeout(function () { dongu(ilerleme, bitti); }, 150);
+				setTimeout(function () { dongu(ilerleme, bitti, hata); }, 150);
 			} else {
 				bitti(d);
+			}
+		}, function (e) {
+			konsol(e);
+			if ((deneme || 0) < 2) {
+				setTimeout(function () { dongu(ilerleme, bitti, hata, (deneme || 0) + 1); }, 2000);
+			} else {
+				hata();
 			}
 		});
 	}
@@ -64,6 +73,8 @@
 			var liste = document.querySelector("[data-gs-checklist]");
 			var canli = document.querySelector("[data-gs-live]");
 			var cip = canli ? canli.querySelector(".cip") : null;
+			var hataKutu = document.querySelector("[data-gs-audit-hata]") || durum;
+			if (hataKutu && hataKutu !== durum) hataKutu.hidden = true;
 			function isaretle(ad, sinif) {
 				var s = liste ? liste.querySelector('[data-gs-row="' + ad + '"]') : null;
 				if (s) s.className = sinif;
@@ -99,6 +110,12 @@
 						return;
 					}
 					dugme.removeAttribute("disabled");
+				},
+				function () {
+					dugme.removeAttribute("disabled");
+					if (liste) liste.hidden = true;
+					if (cip) cip.className = "cip";
+					if (hataKutu) { hataKutu.textContent = ayar.copy.error; hataKutu.hidden = false; }
 				}
 			);
 		});
@@ -127,13 +144,17 @@
 		dugme.addEventListener("click", function () {
 			dugme.setAttribute("disabled", "disabled");
 			var form = document.querySelector("[data-gs-settings]");
+			function olmadi() {
+				dugme.removeAttribute("disabled");
+				if (form) bildir(form, ayar.copy.error, true);
+			}
 			function bitir() {
 				post("geoseo_wizard_done", {}, function () {
 					window.location.href = dugme.getAttribute("data-gs-href") || "admin.php?page=geoseo";
-				});
+				}, olmadi);
 			}
 			if (!form) { bitir(); return; }
-			post("geoseo_save_settings", formVerisi(form), bitir, function () { dugme.removeAttribute("disabled"); });
+			post("geoseo_save_settings", formVerisi(form), bitir, olmadi);
 		});
 	});
 
@@ -141,7 +162,7 @@
 	document.querySelectorAll("[data-gs-settings]").forEach(function (form) {
 		form.addEventListener("submit", function (e) {
 			e.preventDefault();
-			post("geoseo_save_settings", formVerisi(form), function () { bildir(form, ayar.copy.saved); });
+			post("geoseo_save_settings", formVerisi(form), function () { bildir(form, ayar.copy.saved); }, function () { bildir(form, ayar.copy.error, true); });
 		});
 	});
 
@@ -151,10 +172,12 @@
 		llmsForm.querySelectorAll("[data-gs-llms-action]").forEach(function (dugme) {
 			dugme.addEventListener("click", function () {
 				var alan = llmsForm.querySelector("textarea[name=body]");
+				dugme.setAttribute("disabled", "disabled");
 				post(
 					"geoseo_llms_save",
 					{ body: alan ? alan.value : "", publish: dugme.getAttribute("data-gs-llms-action") === "publish" ? 1 : "" },
-					function () { window.location.reload(); }
+					function () { window.location.reload(); },
+					function () { dugme.removeAttribute("disabled"); bildir(llmsForm, ayar.copy.error, true); }
 				);
 			});
 		});
@@ -169,16 +192,19 @@
 			matris.querySelectorAll("select[data-bot]").forEach(function (secim) {
 				if (secim.value !== "default") kurallar[secim.getAttribute("data-bot")] = secim.value;
 			});
-			post("geoseo_robots_save", { rules: kurallar }, function () { bildir(matris, ayar.copy.saved); });
+			post("geoseo_robots_save", { rules: kurallar }, function () { bildir(matris, ayar.copy.saved); }, function () { bildir(matris, ayar.copy.error, true); });
 		});
 	}
 
-	function bildir(kok, mesaj) {
+	/* Başarı kısa süre görünür; hata kullanıcı yeniden deneyene kadar kalır. */
+	function bildir(kok, mesaj, hata) {
 		var kutu = kok.querySelector("[data-gs-notice]");
 		if (!kutu) return;
+		clearTimeout(kutu.gsSure);
 		kutu.textContent = mesaj;
-		kutu.style.display = "block";
-		setTimeout(function () { kutu.style.display = "none"; }, 2500);
+		kutu.className = "gs-badge " + (hata ? "fail" : "ok");
+		kutu.style.display = "inline-block";
+		if (!hata) kutu.gsSure = setTimeout(function () { kutu.style.display = "none"; }, 2500);
 	}
 
 	/* ── Sihirbaz: adım rayı + ileri/geri ── */
@@ -242,7 +268,7 @@
 			aiForm.querySelectorAll("input, select").forEach(function (alan) {
 				if (alan.name) veri[alan.name] = alan.value;
 			});
-			post("geoseo_ai_connect", veri, function () { window.location.reload(); });
+			post("geoseo_ai_connect", veri, function () { window.location.reload(); }, function () { bildir(aiForm, ayar.copy.error, true); });
 		});
 	}
 
@@ -364,7 +390,9 @@
 			if (!satir) return;
 			var ad = satir.getAttribute("data-gs-watch-ad");
 			if (e.target.closest("[data-gs-watch-remove]")) {
-				post("geoseo_watch_remove", { ad: ad }, function () { window.location.reload(); });
+				post("geoseo_watch_remove", { ad: ad }, function () { window.location.reload(); }, function () {
+					if (hataKutu) { hataKutu.textContent = ayar.copy.error; hataKutu.hidden = false; }
+				});
 				return;
 			}
 			var test = e.target.closest("[data-gs-watch-test]");

@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 class GEOSEO_Activator {
 
 	/** Tablo şeması sürümü — kolon eklendikçe artar. */
-	const DB_VERSION = 4; // 3: 1.0'ın sahte test satırları temizlenir; 4: tarayıcı günlük özet tablosu
+	const DB_VERSION = 5; // 3: 1.0'ın sahte test satırları temizlenir; 4: tarayıcı günlük özet tablosu; 5: post_id anahtarı, autoload, AI servis adları
 	const DB_OPTION  = 'geoseo_db_version';
 
 	public static function activate() {
@@ -27,7 +27,7 @@ class GEOSEO_Activator {
 		add_option( 'geoseo_installed_at', time(), '', false );
 
 		// Rewrite kuralları bir SONRAKİ init'te kaydolur; flush o zaman yapılır.
-		update_option( 'geoseo_flush_needed', 1, false );
+		update_option( 'geoseo_flush_needed', 1, true );
 
 		// İlk kurulumda sihirbaza yönlendirme (bir kez).
 		if ( ! GEOSEO_Settings::get( 'wizard_done' ) ) {
@@ -51,6 +51,15 @@ class GEOSEO_Activator {
 
 	/** Sürüme bağlı tek seferlik yükseltme adımları ($eski = 0: ilk kurulum). */
 	private static function yukselt( $eski ) {
+		// Ön yüzün her istekte okuduğu seçenekler toplu yüklenen kümede durur;
+		// olmayan ya da autoload'suz seçenek her sayfada ayrı bir sorgudur.
+		add_option( 'geoseo_flush_needed', 0, '', true );
+		add_option( 'geoseo_watch_bots', array(), '', true );
+		if ( $eski > 0 && $eski < 5 ) {
+			self::autoload_ac( GEOSEO_Settings::OPTION );
+			self::autoload_ac( self::DB_OPTION );
+			GEOSEO_Bot_Logger::normalize_referrals();
+		}
 		if ( $eski > 0 && $eski < 4 ) {
 			// 1.0'dan gelen kurulum: panoda bir kez "1.1'de yeni" turu (kullanıcı başına).
 			add_option( 'geoseo_whats_new', '1.1', '', false );
@@ -63,6 +72,18 @@ class GEOSEO_Activator {
 			   veri kalır, kimsenin verisi habersiz silinmez). Bir kez, yükseltmede. */
 			GEOSEO_Settings::update( array( 'keep_data' => 1 ) );
 		}
+	}
+
+	/** update_option değer değişmeyince autoload'u da değiştirmez; bayrak ayrıca çevrilir. */
+	private static function autoload_ac( $secenek ) {
+		if ( function_exists( 'wp_set_option_autoload' ) ) { // WP 6.4+
+			wp_set_option_autoload( $secenek, true );
+			return;
+		}
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- WP 6.4 öncesinde bunun için bir API yok; önbellek hemen altta temizleniyor.
+		$wpdb->update( $wpdb->options, array( 'autoload' => 'yes' ), array( 'option_name' => $secenek ) );
+		wp_cache_delete( 'alloptions', 'options' );
 	}
 
 	private static function install_table() {
@@ -89,7 +110,8 @@ class GEOSEO_Activator {
 				verified TINYINT(1) NOT NULL DEFAULT 0,
 				PRIMARY KEY  (id),
 				KEY hit_at (hit_at),
-				KEY bot_time (bot, hit_at)
+				KEY bot_time (bot, hit_at),
+				KEY post_id (post_id)
 			) {$charset};"
 		);
 
@@ -110,6 +132,6 @@ class GEOSEO_Activator {
 			) {$charset};"
 		);
 
-		update_option( self::DB_OPTION, self::DB_VERSION, false );
+		update_option( self::DB_OPTION, self::DB_VERSION, true );
 	}
 }

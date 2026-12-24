@@ -1,8 +1,8 @@
 <?php
 // GEOSEO tamamlayıcı şema (sahip kararı 2026-08-19).
 //
-// KENDİNİ KAPATMA KURALI: bilinen bir SEO eklentisi aktifse (Yoast/RankMath/
-// AIOSEO/SEOPress) GEOSEO ŞEMA BASMAZ; hepsi kendi şemasını üretir ve çift
+// KENDİNİ KAPATMA KURALI: bilinen bir SEO eklentisi aktifse (liste:
+// GEOSEO_Conflict_Detector::active_seo_plugin) GEOSEO ŞEMA BASMAZ; hepsi kendi şemasını üretir ve çift
 // şema Google'da sorun çıkarır. Hiçbiri yoksa temel üçlü üretilir:
 // Organization + WebSite (ana sayfa) ve Article (tekil yazı).
 //
@@ -13,6 +13,11 @@ defined( 'ABSPATH' ) || exit;
 
 class GEOSEO_Schema_Emitter {
 
+	/** Etiketsiz, HTML varlıkları çözülmüş tek satır metin. */
+	private static function duz( $s ) {
+		return trim( html_entity_decode( wp_strip_all_tags( (string) $s ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+	}
+
 	public static function maybe_emit() {
 		if ( ! GEOSEO_Settings::get( 'schema' ) ) {
 			return;
@@ -22,19 +27,21 @@ class GEOSEO_Schema_Emitter {
 		}
 
 		$bloklar = array();
+		// JSON düz metin taşır: "&amp;" ve "&#8217;" gibi HTML varlıkları çözülür.
+		$ad    = self::duz( get_bloginfo( 'name' ) );
+		$kurum = array(
+			'@type' => 'Organization',
+			'@id'   => home_url( '/#organization' ),
+			'name'  => $ad,
+			'url'   => home_url( '/' ),
+		);
 		if ( is_front_page() ) {
-			$bloklar[] = array(
-				'@context' => 'https://schema.org',
-				'@type'    => 'Organization',
-				'@id'      => home_url( '/#organization' ),
-				'name'     => get_bloginfo( 'name' ),
-				'url'      => home_url( '/' ),
-			);
+			$bloklar[] = array( '@context' => 'https://schema.org' ) + $kurum;
 			$bloklar[] = array(
 				'@context' => 'https://schema.org',
 				'@type'    => 'WebSite',
 				'@id'      => home_url( '/#website' ),
-				'name'     => get_bloginfo( 'name' ),
+				'name'     => $ad,
 				'url'      => home_url( '/' ),
 				'publisher' => array( '@id' => home_url( '/#organization' ) ),
 			);
@@ -44,16 +51,17 @@ class GEOSEO_Schema_Emitter {
 				$blok = array(
 					'@context'      => 'https://schema.org',
 					'@type'         => 'Article',
-					'headline'      => wp_html_excerpt( get_the_title( $post ), 110 ),
+					'headline'      => mb_substr( self::duz( get_the_title( $post ) ), 0, 110 ),
 					'datePublished' => get_the_date( 'c', $post ),
 					'dateModified'  => get_the_modified_date( 'c', $post ),
 					'mainEntityOfPage' => get_permalink( $post ),
-					'publisher'     => array( '@id' => home_url( '/#organization' ) ),
+					// Kurum düğümü bu sayfada ayrıca YOK; yalnız @id yazmak boşa gönderme olurdu.
+					'publisher'     => $kurum,
 				);
 				// Boş adlı Person düğümü Google'da "author eksik" uyarısına döner;
 				// ad yoksa düğüm hiç yazılmaz.
-				$yazar = get_the_author_meta( 'display_name', (int) $post->post_author );
-				if ( '' !== trim( (string) $yazar ) ) {
+				$yazar = self::duz( get_the_author_meta( 'display_name', (int) $post->post_author ) );
+				if ( '' !== $yazar ) {
 					$blok['author'] = array( '@type' => 'Person', 'name' => $yazar );
 				}
 				$gorsel = get_the_post_thumbnail_url( $post, 'full' );

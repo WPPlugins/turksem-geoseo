@@ -30,6 +30,7 @@ $adres = function ( $durak ) {
 			<button type="button" class="gs-btn birincil dev" data-gs-audit data-gs-next="<?php echo esc_url( $adres( 'results' ) ); ?>">
 				<?php echo esc_html( geoseo_t( 'wiz2.cta' ) ); ?>
 			</button>
+			<p class="gs-note uyari" data-gs-audit-hata role="alert" hidden></p>
 			<ul class="gs-checklist" data-gs-checklist hidden>
 				<?php
 				// Toplam, GEOSEO_Audit::tick() ile AYNI formül: liste ilk anda da gerçek sayıyı gösterir.
@@ -108,6 +109,7 @@ $adres = function ( $durak ) {
 						</li>
 					<?php endforeach; ?>
 				</ul>
+				<span data-gs-notice role="status" style="display:none" class="gs-badge ok"></span>
 			</div>
 		</form>
 		<div class="gs-onboard-foot">
